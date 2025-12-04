@@ -1,0 +1,50 @@
+import { apiService } from './api'
+
+class AuthService {
+  async login(email, password) {
+    return apiService.request('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+  }
+
+  async register(userData) {
+    return apiService.request('/auth/register', {
+      method: 'POST',
+      body: userData,
+    })
+  }
+
+  async updateProfile(userData, token) {
+    return apiService.authenticatedRequest(
+      '/auth/profile',
+      {
+        method: 'PUT',
+        body: userData,
+      },
+      token
+    )
+  }
+
+  async getProfile(token) {
+    return apiService.authenticatedRequest('/auth/profile', {}, token)
+  }
+
+  async uploadAvatar(formData, token) {
+    return apiService.uploadFile('/auth/upload-avatar', formData, token)
+  }
+
+  // ADD THIS NEW FUNCTION - Update Password
+  async updatePassword(passwordData, token) {
+    return apiService.authenticatedRequest(
+      '/auth/update-password',
+      {
+        method: 'PUT',
+        body: passwordData,
+      },
+      token
+    )
+  }
+}
+
+export const authService = new AuthService()
