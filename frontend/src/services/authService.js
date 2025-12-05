@@ -17,7 +17,7 @@ class AuthService {
 
   async updateProfile(userData, token) {
     return apiService.authenticatedRequest(
-      '/auth/profile',
+      '/api/auth/profile',
       {
         method: 'PUT',
         body: userData,
@@ -27,17 +27,17 @@ class AuthService {
   }
 
   async getProfile(token) {
-    return apiService.authenticatedRequest('/auth/profile', {}, token)
+    return apiService.authenticatedRequest('/api/auth/profile', {}, token)
   }
 
   async uploadAvatar(formData, token) {
-    return apiService.uploadFile('/auth/upload-avatar', formData, token)
+    return apiService.uploadFile('/api/auth/upload-avatar', formData, token)
   }
 
   // ADD THIS NEW FUNCTION - Update Password
   async updatePassword(passwordData, token) {
     return apiService.authenticatedRequest(
-      '/auth/update-password',
+      '/api/auth/update-password',
       {
         method: 'PUT',
         body: passwordData,
