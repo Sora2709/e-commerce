@@ -1,5 +1,29 @@
 import mongoose from 'mongoose'
 
+const discountSchema = new mongoose.Schema({
+  type: {
+    type: String,
+    enum: ['percentage', 'fixed'],
+    default: null
+  },
+  value: {
+    type: Number,
+    default: 0
+  },
+  startDate: {
+    type: Date,
+    default: null
+  },
+  endDate: {
+    type: Date,
+    default: null
+  },
+  active: {
+    type: Boolean,
+    default: false
+  }
+}, { _id: false })
+
 const productSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -33,13 +57,18 @@ const productSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
-  // ... other fields
+
+  // 🟢 DISCOUNT FIELD FULLY ADDED
+  discount: {
+    type: discountSchema,
+    default: () => ({})
+  }
+
 }, {
   timestamps: true,
-  toJSON: { 
+  toJSON: {
     virtuals: true,
-    transform: function(doc, ret) {
-      // Remove sensitive/technical fields
+    transform(doc, ret) {
       delete ret.__v
       delete ret.createdAt
       delete ret.updatedAt
@@ -49,51 +78,90 @@ const productSchema = new mongoose.Schema({
   toObject: { virtuals: true }
 })
 
-// Virtual for secure image URLs
-productSchema.virtual('secureImages').get(function() {
+
+// ----------------------------------------------
+// 🟢 VIRTUAL — Secure Image URLs (HTTPS only)
+// ----------------------------------------------
+productSchema.virtual('secureImages').get(function () {
   if (!this.images) return []
-  
+
   return this.images.map(img => {
     if (!img) return img
-    // Convert to HTTPS in production
-    if (process.env.NODE_ENV === 'production') {
-      return img.replace('http://e-commerce-backend-sehq.onrender.com', 
-                        'https://e-commerce-backend-sehq.onrender.com')
-    }
-    return img
+
+    // Always convert to HTTPS in production
+    return img.replace('http://e-commerce-backend-sehq.onrender.com',
+                       'https://e-commerce-backend-sehq.onrender.com')
   })
 })
 
-// Virtual for discounted price
-productSchema.virtual('discountedPrice').get(function() {
-  if (this.discount && this.discount.active && this.discount.value > 0) {
-    if (this.discount.type === 'percentage') {
-      return this.price * (1 - this.discount.value / 100)
-    } else if (this.discount.type === 'fixed') {
-      return Math.max(0, this.price - this.discount.value)
-    }
+
+// ----------------------------------------------
+// 🟢 VIRTUAL — Discounted Price Calculation
+// ----------------------------------------------
+productSchema.virtual('discountedPrice').get(function () {
+  const d = this.discount
+
+  if (!d || !d.active || d.value <= 0) {
+    return this.price
   }
+
+  // Check date validity
+  const now = new Date()
+  if (d.startDate && now < d.startDate) return this.price
+  if (d.endDate && now > d.endDate) return this.price
+
+  if (d.type === 'percentage') {
+    return Math.max(0, this.price * (1 - d.value / 100))
+  }
+
+  if (d.type === 'fixed') {
+    return Math.max(0, this.price - d.value)
+  }
+
   return this.price
 })
 
-// Virtual for stock status
-productSchema.virtual('stockStatus').get(function() {
+
+// ----------------------------------------------
+// 🟢 VIRTUAL — Stock Status
+// ----------------------------------------------
+productSchema.virtual('stockStatus').get(function () {
   if (this.stock === 0) return 'out_of_stock'
   if (this.stock <= 5) return 'low_stock'
   return 'in_stock'
 })
 
-// Middleware to ensure HTTPS URLs before saving
-productSchema.pre('save', function(next) {
-  if (process.env.NODE_ENV === 'production' && this.images) {
-    this.images = this.images.map(img => 
+
+// ----------------------------------------------
+// 🟢 MIDDLEWARE — Force HTTPS on images in production
+// ----------------------------------------------
+productSchema.pre('save', function (next) {
+  if (this.images) {
+    this.images = this.images.map(img =>
       img.replace('http://e-commerce-backend-sehq.onrender.com',
-                 'https://e-commerce-backend-sehq.onrender.com')
+                  'https://e-commerce-backend-sehq.onrender.com')
     )
   }
   next()
 })
 
-const Product = mongoose.model('Product', productSchema)
 
+// ----------------------------------------------
+// 🟢 AUTO-DISCOUNT EXPIRATION (on find ops)
+// ----------------------------------------------
+productSchema.pre(['find', 'findOne'], function (next) {
+  const now = new Date()
+
+  this.updateMany({
+    'discount.active': true,
+    'discount.endDate': { $lt: now }
+  }, {
+    $set: { 'discount.active': false }
+  }).exec()
+
+  next()
+})
+
+
+const Product = mongoose.model('Product', productSchema)
 export default Product
