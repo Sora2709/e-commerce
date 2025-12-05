@@ -51,7 +51,7 @@ router.post('/', auth, admin, upload.single('image'), async (req, res) => {
       })
     }
 
-    // Auto detect protocol (support Render / localhost)
+
     const protocol = req.protocol === 'http' && req.get('host').includes('onrender') 
       ? 'https'
       : req.protocol
