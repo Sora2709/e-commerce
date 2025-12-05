@@ -2,14 +2,14 @@ import { apiService } from './api'
 
 class AuthService {
   async login(email, password) {
-    return apiService.request('/auth/login', {
+    return apiService.request('/api/auth/login', {
       method: 'POST',
       body: { email, password },
     })
   }
 
   async register(userData) {
-    return apiService.request('/auth/register', {
+    return apiService.request('/api/auth/register', {
       method: 'POST',
       body: userData,
     })
