@@ -49,7 +49,7 @@ router.post('/', auth, admin, upload.single('image'), async (req, res) => {
     }
 
     // Construct the URL for the uploaded file
-    const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
+    const imageUrl = `https://${req.get('host')}/uploads/${req.file.filename}`
 
     res.json({
       success: true,
