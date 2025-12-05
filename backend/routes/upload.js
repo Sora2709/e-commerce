@@ -5,51 +5,58 @@ import { auth, admin } from '../middleware/auth.js'
 
 const router = express.Router()
 
-// Configure multer for image uploads (same configuration as before)
+// ===============================
+// Multer Storage Config
+// ===============================
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, 'uploads/')
+    cb(null, 'uploads/')  // Make sure folder exists
   },
   filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9)
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9)
     cb(null, 'product-' + uniqueSuffix + path.extname(file.originalname))
   }
 })
 
+// ===============================
+// File Filter
+// ===============================
 const fileFilter = (req, file, cb) => {
   const allowedTypes = /jpeg|jpg|png|webp/
-  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase())
-  const mimetype = allowedTypes.test(file.mimetype)
+  const isValidExt = allowedTypes.test(path.extname(file.originalname).toLowerCase())
+  const isValidMime = allowedTypes.test(file.mimetype)
 
-  if (mimetype && extname) {
-    return cb(null, true)
+  if (isValidExt && isValidMime) {
+    cb(null, true)
   } else {
     cb(new Error('Only images (jpeg, jpg, png, webp) are allowed'))
   }
 }
 
 const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB
-  },
-  fileFilter: fileFilter
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  fileFilter
 })
 
-// @desc    Upload product image
-// @route   POST /api/upload
-// @access  Private/Admin
+// ===============================
+// Upload Route
+// ===============================
 router.post('/', auth, admin, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: 'No file uploaded' 
+        message: 'No file uploaded'
       })
     }
 
-    // Construct the URL for the uploaded file
-    const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
+    // Auto detect protocol (support Render / localhost)
+    const protocol = req.protocol === 'http' && req.get('host').includes('onrender') 
+      ? 'https'
+      : req.protocol
+
+    const imageUrl = `${protocol}://${req.get('host')}/uploads/${req.file.filename}`
 
     res.json({
       success: true,
@@ -58,11 +65,12 @@ router.post('/', auth, admin, upload.single('image'), async (req, res) => {
       size: req.file.size,
       message: 'Image uploaded successfully'
     })
+
   } catch (error) {
     console.error('Upload error:', error)
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: 'Upload failed: ' + error.message 
+      message: 'Upload failed: ' + error.message
     })
   }
 })
