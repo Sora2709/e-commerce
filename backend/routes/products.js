@@ -80,22 +80,24 @@ router.get('/', async (req, res) => {
       limit = 12, 
       sortBy = 'createdAt',
       sortOrder = 'desc',
-      inStock // New filter for stock
+      inStock 
     } = req.query
     
     let query = {}
     
     if (category) query.category = category
+
     if (search) {
       query.$or = [
         { name: { $regex: search, $options: 'i' } },
         { description: { $regex: search, $options: 'i' } }
       ]
     }
+
     if (featured !== undefined) {
       query.featured = featured === 'true'
     }
-    // Stock filter
+
     if (inStock === 'true') {
       query.stock = { $gt: 0 }
     } else if (inStock === 'false') {
@@ -112,26 +114,32 @@ router.get('/', async (req, res) => {
 
     const total = await Product.countDocuments(query)
 
-    // Convert products to include virtual fields and stock status
+    // 🔥 FIX: Auto-convert HTTP image URL → HTTPS
+    const fixImageUrl = (url) => {
+      if (!url) return url
+      if (url.startsWith("http://")) {
+        return url.replace("http://", "https://")
+      }
+      return url
+    }
+
+    // Convert products to include virtual fields + fix mixed content
     const productsWithVirtuals = products.map(product => {
       const productObj = product.toObject({ virtuals: true })
+
+      // Apply HTTPS fix
+      productObj.image = fixImageUrl(productObj.image)
+
       return {
         ...productObj,
-        stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
-                     productObj.stock <= 5 ? 'low_stock' : 'in_stock',
+        stockStatus: productObj.stock === 0
+          ? 'out_of_stock'
+          : productObj.stock <= 5
+            ? 'low_stock'
+            : 'in_stock',
         isOutOfStock: productObj.stock === 0
       }
     })
-
-    console.log('First product with virtuals:', productsWithVirtuals[0] ? {
-      name: productsWithVirtuals[0].name,
-      stock: productsWithVirtuals[0].stock,
-      stockStatus: productsWithVirtuals[0].stockStatus,
-      isOutOfStock: productsWithVirtuals[0].isOutOfStock,
-      discount: productsWithVirtuals[0].discount,
-      discountedPrice: productsWithVirtuals[0].discountedPrice,
-      isDiscountActive: productsWithVirtuals[0].isDiscountActive
-    } : 'No products')
 
     res.json({
       products: productsWithVirtuals,
@@ -146,6 +154,7 @@ router.get('/', async (req, res) => {
     res.status(500).json({ message: error.message })
   }
 })
+
 
 // Get single product
 router.get('/:id', async (req, res) => {
