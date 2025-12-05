@@ -2,12 +2,12 @@ import { apiService } from './api'
 
 class UserService {
   async getUsers(token) {
-    return apiService.authenticatedRequest('/admin/users', {}, token)
+    return apiService.authenticatedRequest('/api/admin/users', {}, token)
   }
 
   async deleteUser(userId, token) {
     return apiService.authenticatedRequest(
-      `/admin/users/${userId}`,
+      `/api/admin/users/${userId}`,
       { method: 'DELETE' },
       token
     )
@@ -15,7 +15,7 @@ class UserService {
 
   async updateUserRole(userId, role, token) {
     return apiService.authenticatedRequest(
-      `/admin/users/${userId}/role`,
+      `/api/admin/users/${userId}/role`,
       {
         method: 'PUT',
         body: { role }
