@@ -1,54 +1,10 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import toast from 'react-hot-toast'
 
 const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false }) => {
   const { addToCart } = useCart()
-
-  // Function to convert http URLs to https
-  const getSecureImageUrl = (url) => {
-    if (!url) {
-      console.log('❌ No image URL provided for product:', product?.name);
-      return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5Y2EwYTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5Qcm9kdWN0IEltYWdlPC90ZXh0Pjwvc3ZnPg==';
-    }
-    
-    console.log('🖼️ Original URL:', url);
-    
-    // If it's already https, return as is
-    if (url.startsWith('https://')) {
-      console.log('✅ Already HTTPS');
-      return url;
-    }
-    
-    // If it's http, convert to https
-    if (url.startsWith('http://')) {
-      const secureUrl = url.replace('http://', 'https://');
-      console.log('🔄 Converted to HTTPS:', secureUrl);
-      return secureUrl;
-    }
-    
-    // If it's just a filename without full URL, construct the full URL
-    if (!url.includes('://')) {
-      const fullUrl = `https://e-commerce-backend-sehq.onrender.com/uploads/${url}`;
-      console.log('🔗 Constructed full URL:', fullUrl);
-      return fullUrl;
-    }
-    
-    console.log('📤 Returning original URL');
-    return url;
-  };
-
-  useEffect(() => {
-    // Debug information when component mounts/updates
-    console.log('=== PRODUCT CARD DEBUG ===');
-    console.log('Product ID:', product._id);
-    console.log('Product Name:', product.name);
-    console.log('Product Images Array:', product.images);
-    console.log('First Image URL:', product.images?.[0]);
-    console.log('Secure Image URL:', getSecureImageUrl(product.images?.[0]));
-    console.log('=== END DEBUG ===');
-  }, [product]);
 
   // Calculate current price with discount
   const calculateCurrentPrice = () => {
@@ -114,11 +70,6 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
   const showDiscount = shouldShowDiscount();
 
   const handleImageError = (e) => {
-    console.error('❌ Image failed to load:', {
-      attemptedSrc: e.target.src,
-      productId: product._id,
-      productName: product.name
-    });
     e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5Y2EwYTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5Qcm9kdWN0IEltYWdlPC90ZXh0Pjwvc3ZnPg==';
   }
 
@@ -144,9 +95,6 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       onDelete(product._id);
     }
   };
-
-  // Get secure image URL
-  const secureImageUrl = getSecureImageUrl(product.images?.[0]);
 
   return (
     <div className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100 relative">
@@ -180,11 +128,10 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       <div className="relative overflow-hidden bg-gray-50">
         <Link to={`/product/${product._id}`} className="block">
           <img
-            src={secureImageUrl}
+            src={product.images?.[0] || '/api/placeholder/400/300'}
             alt={product.name}
             className="w-full h-56 object-cover group-hover:scale-110 transition-transform duration-500"
             onError={handleImageError}
-            loading="lazy"
           />
         </Link>
 
