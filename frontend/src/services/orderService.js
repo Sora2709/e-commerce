@@ -3,7 +3,7 @@ import { apiService } from './api'
 class OrderService {
   async createOrder(orderData, token) {
     return apiService.authenticatedRequest(
-      '/orders',
+      '/api/orders',
       {
         method: 'POST',
         body: orderData,
@@ -14,7 +14,7 @@ class OrderService {
 
   async createPosOrder(orderData, token) {
     return apiService.authenticatedRequest(
-      '/orders/pos',
+      '/api/orders/pos',
       {
         method: 'POST',
         body: orderData,
@@ -24,29 +24,29 @@ class OrderService {
   }
 
   async getOrders(token) {
-    return apiService.authenticatedRequest('/orders/myorders', {}, token)
+    return apiService.authenticatedRequest('/api/orders/myorders', {}, token)
   }
 
   async getAllOrders(token, params = {}) {
     const queryString = new URLSearchParams(params).toString()
-    return apiService.authenticatedRequest(`/orders?${queryString}`, {}, token)
+    return apiService.authenticatedRequest(`/api/orders?${queryString}`, {}, token)
   }
 
   async getOrder(id, token) {
-    return apiService.authenticatedRequest(`/orders/${id}`, {}, token)
+    return apiService.authenticatedRequest(`/api/orders/${id}`, {}, token)
   }
 
   async getDashboardStats(token) {
-    return apiService.authenticatedRequest('/orders/stats/dashboard', {}, token)
+    return apiService.authenticatedRequest('/api/orders/stats/dashboard', {}, token)
   }
 
   async getSalesStats(token, period = 'month') {
-    return apiService.authenticatedRequest(`/orders/stats/sales?period=${period}`, {}, token)
+    return apiService.authenticatedRequest(`/api/orders/stats/sales?period=${period}`, {}, token)
   }
 
   async updateOrderToPaid(id, paymentData, token) {
     return apiService.authenticatedRequest(
-      `/orders/${id}/pay`,
+      `/api/orders/${id}/pay`,
       {
         method: 'PUT',
         body: paymentData,
@@ -57,7 +57,7 @@ class OrderService {
 
   async updateOrderToShipped(id, token) {
     return apiService.authenticatedRequest(
-      `/orders/${id}/ship`,
+      `/api/orders/${id}/ship`,
       {
         method: 'PUT',
       },
@@ -67,7 +67,7 @@ class OrderService {
 
   async updateOrderToDelivered(id, token) {
     return apiService.authenticatedRequest(
-      `/orders/${id}/deliver`,
+      `/api/orders/${id}/deliver`,
       {
         method: 'PUT',
       },
@@ -77,7 +77,7 @@ class OrderService {
 
   async cancelOrder(id, token) {
     return apiService.authenticatedRequest(
-      `/orders/${id}/cancel`,
+      `/api/orders/${id}/cancel`,
       {
         method: 'PUT',
       },
@@ -88,7 +88,7 @@ class OrderService {
   // ADD THIS NEW METHOD
   async updateOrderStatus(id, statusData, token) {
     return apiService.authenticatedRequest(
-      `/orders/${id}/status`,
+      `/api/orders/${id}/status`,
       {
         method: 'PUT',
         body: statusData,
@@ -99,13 +99,13 @@ class OrderService {
 
   // Optional: Get order statistics
   async getOrderStats(token) {
-    return apiService.authenticatedRequest('/orders/admin/stats', {}, token)
+    return apiService.authenticatedRequest('/api/orders/admin/stats', {}, token)
   }
 
   // Optional: Get admin orders with advanced filtering
   async getAdminOrders(token, params = {}) {
     const queryString = new URLSearchParams(params).toString()
-    return apiService.authenticatedRequest(`/orders/admin/orders?${queryString}`, {}, token)
+    return apiService.authenticatedRequest(`/api/orders/admin/orders?${queryString}`, {}, token)
   }
 }
 
