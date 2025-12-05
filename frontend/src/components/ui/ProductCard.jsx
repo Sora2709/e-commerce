@@ -6,6 +6,26 @@ import toast from 'react-hot-toast'
 const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false }) => {
   const { addToCart } = useCart()
 
+  // Function to convert http URLs to https
+  const getSecureImageUrl = (url) => {
+    if (!url) return 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5Y2EwYTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5Qcm9kdWN0IEltYWdlPC90ZXh0Pjwvc3ZnPg==';
+    
+    // If it's already https, return as is
+    if (url.startsWith('https://')) return url;
+    
+    // If it's http, convert to https
+    if (url.startsWith('http://')) {
+      return url.replace('http://', 'https://');
+    }
+    
+    // If it's just a filename without full URL, construct the full URL
+    if (!url.includes('://')) {
+      return `https://e-commerce-backend-sehq.onrender.com/uploads/${url}`;
+    }
+    
+    return url;
+  };
+
   // Calculate current price with discount
   const calculateCurrentPrice = () => {
     if (!product.discount?.active) return product.price;
@@ -96,6 +116,9 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
     }
   };
 
+  // Get secure image URL
+  const secureImageUrl = getSecureImageUrl(product.images?.[0]);
+
   return (
     <div className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-100 relative">
       {/* Admin Edit/Delete Overlay */}
@@ -128,7 +151,7 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       <div className="relative overflow-hidden bg-gray-50">
         <Link to={`/product/${product._id}`} className="block">
           <img
-            src={product.images?.[0] || '/api/placeholder/400/300'}
+            src={secureImageUrl}
             alt={product.name}
             className="w-full h-56 object-cover group-hover:scale-110 transition-transform duration-500"
             onError={handleImageError}
