@@ -7,6 +7,37 @@ import asyncHandler from 'express-async-handler'
 
 const router = express.Router()
 
+// Helper function to convert URLs to HTTPS in production
+const convertToSecureUrls = (productObj) => {
+  if (!productObj) return productObj
+  
+  // Handle single image field
+  if (productObj.image && typeof productObj.image === 'string') {
+    if (process.env.NODE_ENV === 'production' && productObj.image.startsWith('http://')) {
+      productObj.image = productObj.image.replace('http://', 'https://')
+    }
+  }
+  
+  // Handle images array
+  if (productObj.images && Array.isArray(productObj.images)) {
+    productObj.images = productObj.images.map(img => {
+      if (typeof img === 'string' && process.env.NODE_ENV === 'production' && img.startsWith('http://')) {
+        return img.replace('http://', 'https://')
+      }
+      return img
+    })
+  }
+  
+  // Handle thumbnail
+  if (productObj.thumbnail && typeof productObj.thumbnail === 'string') {
+    if (process.env.NODE_ENV === 'production' && productObj.thumbnail.startsWith('http://')) {
+      productObj.thumbnail = productObj.thumbnail.replace('http://', 'https://')
+    }
+  }
+  
+  return productObj
+}
+
 // Configure multer for image uploads
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -51,7 +82,14 @@ router.post('/upload', auth, admin, upload.single('image'), async (req, res) => 
     }
 
     // Construct the URL for the uploaded file
-    const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
+    let imageUrl
+    if (process.env.NODE_ENV === 'production') {
+      // Use HTTPS for production
+      imageUrl = `https://${req.get('host')}/uploads/${req.file.filename}`
+    } else {
+      // Use whatever protocol is used in development
+      imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`
+    }
 
     res.json({
       success: true,
@@ -114,21 +152,12 @@ router.get('/', async (req, res) => {
 
     const total = await Product.countDocuments(query)
 
-    // 🔥 FIX: Auto-convert HTTP image URL → HTTPS
-    const fixImageUrl = (url) => {
-      if (!url) return url
-      if (url.startsWith("http://")) {
-        return url.replace("http://", "https://")
-      }
-      return url
-    }
-
     // Convert products to include virtual fields + fix mixed content
     const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true })
-
-      // Apply HTTPS fix
-      productObj.image = fixImageUrl(productObj.image)
+      let productObj = product.toObject({ virtuals: true })
+      
+      // Apply HTTPS fix for all image URLs
+      productObj = convertToSecureUrls(productObj)
 
       return {
         ...productObj,
@@ -155,7 +184,6 @@ router.get('/', async (req, res) => {
   }
 })
 
-
 // Get single product
 router.get('/:id', async (req, res) => {
   try {
@@ -165,7 +193,11 @@ router.get('/:id', async (req, res) => {
     }
 
     // Convert to include virtual fields and stock status
-    const productWithVirtuals = product.toObject({ virtuals: true })
+    let productWithVirtuals = product.toObject({ virtuals: true })
+    
+    // Apply HTTPS fix for all image URLs
+    productWithVirtuals = convertToSecureUrls(productWithVirtuals)
+    
     const productWithStockStatus = {
       ...productWithVirtuals,
       stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
@@ -222,13 +254,24 @@ router.post('/admin', auth, admin, async (req, res) => {
       })
     }
 
+    // Convert image URLs to HTTPS in production
+    let secureImages = images || []
+    if (process.env.NODE_ENV === 'production' && Array.isArray(secureImages)) {
+      secureImages = secureImages.map(img => {
+        if (typeof img === 'string' && img.startsWith('http://')) {
+          return img.replace('http://', 'https://')
+        }
+        return img
+      })
+    }
+
     const product = new Product({
       name,
       description,
       price: parseFloat(price),
       category,
       stock: parseInt(stock),
-      images: images || [],
+      images: secureImages,
       featured: featured || false,
       discount: discount || {
         active: false,
@@ -243,7 +286,11 @@ router.post('/admin', auth, admin, async (req, res) => {
     const createdProduct = await product.save()
     
     // Convert to include virtual fields and stock status
-    const productWithVirtuals = createdProduct.toObject({ virtuals: true })
+    let productWithVirtuals = createdProduct.toObject({ virtuals: true })
+    
+    // Apply HTTPS fix for all image URLs
+    productWithVirtuals = convertToSecureUrls(productWithVirtuals)
+    
     const productWithStockStatus = {
       ...productWithVirtuals,
       stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
@@ -308,13 +355,27 @@ router.put('/admin/:id', auth, admin, async (req, res) => {
       })
     }
 
-    // Update fields
+    // Convert image URLs to HTTPS in production if provided
+    if (images !== undefined && process.env.NODE_ENV === 'production') {
+      if (Array.isArray(images)) {
+        const secureImages = images.map(img => {
+          if (typeof img === 'string' && img.startsWith('http://')) {
+            return img.replace('http://', 'https://')
+          }
+          return img
+        })
+        product.images = secureImages
+      }
+    } else if (images !== undefined) {
+      product.images = images
+    }
+
+    // Update other fields
     product.name = name || product.name
     product.description = description || product.description
     product.price = price ? parseFloat(price) : product.price
     product.category = category || product.category
     product.stock = stock !== undefined ? parseInt(stock) : product.stock
-    product.images = images || product.images
     product.featured = featured !== undefined ? featured : product.featured
     product.discount = discount || product.discount
     product.brand = brand || product.brand
@@ -324,7 +385,11 @@ router.put('/admin/:id', auth, admin, async (req, res) => {
     const updatedProduct = await product.save()
     
     // Convert to include virtual fields and stock status
-    const productWithVirtuals = updatedProduct.toObject({ virtuals: true })
+    let productWithVirtuals = updatedProduct.toObject({ virtuals: true })
+    
+    // Apply HTTPS fix for all image URLs
+    productWithVirtuals = convertToSecureUrls(productWithVirtuals)
+    
     const productWithStockStatus = {
       ...productWithVirtuals,
       stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
@@ -383,7 +448,11 @@ router.get('/featured', async (req, res) => {
       .sort({ createdAt: -1 })
 
     const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true })
+      let productObj = product.toObject({ virtuals: true })
+      
+      // Apply HTTPS fix for all image URLs
+      productObj = convertToSecureUrls(productObj)
+      
       return {
         ...productObj,
         stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
@@ -416,7 +485,11 @@ router.get('/category/:category', async (req, res) => {
     const total = await Product.countDocuments({ category: req.params.category })
 
     const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true })
+      let productObj = product.toObject({ virtuals: true })
+      
+      // Apply HTTPS fix for all image URLs
+      productObj = convertToSecureUrls(productObj)
+      
       return {
         ...productObj,
         stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
@@ -478,7 +551,11 @@ router.patch('/:id/stock', auth, admin, asyncHandler(async (req, res) => {
     }
 
     const updatedProduct = await product.save();
-    const productWithVirtuals = updatedProduct.toObject({ virtuals: true });
+    let productWithVirtuals = updatedProduct.toObject({ virtuals: true });
+    
+    // Apply HTTPS fix for all image URLs
+    productWithVirtuals = convertToSecureUrls(productWithVirtuals);
+    
     const productWithStockStatus = {
       ...productWithVirtuals,
       stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
@@ -545,7 +622,11 @@ router.post('/:id/purchase', asyncHandler(async (req, res) => {
     // Decrease stock
     product.stock -= quantity;
     const updatedProduct = await product.save();
-    const productWithVirtuals = updatedProduct.toObject({ virtuals: true });
+    let productWithVirtuals = updatedProduct.toObject({ virtuals: true });
+    
+    // Apply HTTPS fix for all image URLs
+    productWithVirtuals = convertToSecureUrls(productWithVirtuals);
+    
     const productWithStockStatus = {
       ...productWithVirtuals,
       stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
@@ -589,7 +670,11 @@ router.get('/admin/out-of-stock', auth, admin, asyncHandler(async (req, res) => 
     const total = await Product.countDocuments({ stock: 0 });
 
     const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
+      let productObj = product.toObject({ virtuals: true });
+      
+      // Apply HTTPS fix for all image URLs
+      productObj = convertToSecureUrls(productObj);
+      
       return {
         ...productObj,
         stockStatus: 'out_of_stock',
@@ -634,7 +719,11 @@ router.get('/admin/low-stock', auth, admin, asyncHandler(async (req, res) => {
     });
 
     const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
+      let productObj = product.toObject({ virtuals: true });
+      
+      // Apply HTTPS fix for all image URLs
+      productObj = convertToSecureUrls(productObj);
+      
       return {
         ...productObj,
         stockStatus: 'low_stock',
@@ -717,7 +806,11 @@ router.post('/admin/bulk-stock-update', auth, admin, asyncHandler(async (req, re
         product.stock = newStock;
         await product.save();
 
-        const productWithVirtuals = product.toObject({ virtuals: true });
+        let productWithVirtuals = product.toObject({ virtuals: true });
+        
+        // Apply HTTPS fix for all image URLs
+        productWithVirtuals = convertToSecureUrls(productWithVirtuals);
+        
         const productWithStockStatus = {
           ...productWithVirtuals,
           stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
@@ -813,7 +906,11 @@ router.post('/bulk-purchase', asyncHandler(async (req, res) => {
       product.stock -= quantity;
       await product.save();
 
-      const productWithVirtuals = product.toObject({ virtuals: true });
+      let productWithVirtuals = product.toObject({ virtuals: true });
+      
+      // Apply HTTPS fix for all image URLs
+      productWithVirtuals = convertToSecureUrls(productWithVirtuals);
+      
       const productWithStockStatus = {
         ...productWithVirtuals,
         stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
