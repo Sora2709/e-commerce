@@ -322,14 +322,6 @@ const ProductDetail = () => {
                         )}
                       </div>
                       
-                      {/* Category Display - MOVED TO UNDER IMAGE */}
-                      <div className="mt-4 flex items-center justify-start">
-                        <div className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">
-                          {icons.tag}
-                          <span className="ml-2">Category: {product.category}</span>
-                        </div>
-                      </div>
-
                       {product.images && product.images.length > 1 && (
                         <div className="flex space-x-2 overflow-x-auto mt-4">
                           {product.images.map((image, index) => (
@@ -430,7 +422,7 @@ const ProductDetail = () => {
                                 className="w-24 h-12 text-center border-y border-gray-300 text-gray-900 font-medium text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
                                 aria-label="Quantity"
                               />
-                              {/* Max quantity indicator - FIXED FONT SIZE */}
+                              {/* Max quantity indicator */}
                               {product.stock > 0 && (
                                 <div className="absolute -bottom-6 left-0 right-0 text-xs text-gray-500 text-center">
                                   Maximum: {Math.min(product.stock, 99)}
@@ -453,7 +445,7 @@ const ProductDetail = () => {
                             </button>
                           </div>
 
-                          {/* Stock availability message - Clean Design */}
+                          {/* Stock availability message */}
                           {product.stock > 0 && product.stock <= 10 && (
                             <div className="flex items-center text-sm text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
                               {icons.warning}
@@ -463,7 +455,15 @@ const ProductDetail = () => {
                         </div>
                       </div>
 
-                      {/* Rating (if available) - Clean Design */}
+                      {/* Category Display - MOVED TO BOTTOM AFTER QUANTITY */}
+                      <div className="pt-6 border-t mt-6">
+                        <div className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">
+                          {icons.tag}
+                          <span className="ml-2">Category: {product.category}</span>
+                        </div>
+                      </div>
+
+                      {/* Rating (if available) */}
                       {product.averageRating > 0 && (
                         <div className="mt-6 flex items-center">
                           <div className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-lg">
