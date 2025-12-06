@@ -193,22 +193,6 @@ const AdminLayout = ({
             </div>
           </div>
         </main>
-
-        {/* Footer - Responsive */}
-        <footer className="border-t border-gray-200 px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-sm text-gray-500 space-y-2 sm:space-y-0">
-            <div className="flex items-center space-x-4 sm:space-x-6">
-              <p className="text-xs sm:text-sm">© {new Date().getFullYear()} E-Shop Admin</p>
-              <div className="h-4 w-px bg-gray-300 hidden sm:block"></div>
-              <p className="font-medium text-xs sm:text-sm hidden sm:block">v2.1.0</p>
-            </div>
-            <div className="flex items-center space-x-3 sm:space-x-4">
-              <button className="hover:text-gray-700 transition-colors text-xs sm:text-sm">Help</button>
-              <button className="hover:text-gray-700 transition-colors text-xs sm:text-sm hidden sm:inline">Documentation</button>
-              <button className="hover:text-gray-700 transition-colors text-xs sm:text-sm">Settings</button>
-            </div>
-          </div>
-        </footer>
       </div>
     </div>
   )
