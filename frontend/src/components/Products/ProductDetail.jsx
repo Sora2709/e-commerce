@@ -322,8 +322,16 @@ const ProductDetail = () => {
                         )}
                       </div>
                       
+                      {/* Category Display - MOVED TO UNDER IMAGE */}
+                      <div className="mt-4 flex items-center justify-start">
+                        <div className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">
+                          {icons.tag}
+                          <span className="ml-2">Category: {product.category}</span>
+                        </div>
+                      </div>
+
                       {product.images && product.images.length > 1 && (
-                        <div className="flex space-x-2 overflow-x-auto">
+                        <div className="flex space-x-2 overflow-x-auto mt-4">
                           {product.images.map((image, index) => (
                             <button
                               key={index}
@@ -422,7 +430,7 @@ const ProductDetail = () => {
                                 className="w-24 h-12 text-center border-y border-gray-300 text-gray-900 font-medium text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
                                 aria-label="Quantity"
                               />
-                              {/* Max quantity indicator - PROPER FONT SIZE */}
+                              {/* Max quantity indicator - FIXED FONT SIZE */}
                               {product.stock > 0 && (
                                 <div className="absolute -bottom-6 left-0 right-0 text-xs text-gray-500 text-center">
                                   Maximum: {Math.min(product.stock, 99)}
@@ -455,62 +463,17 @@ const ProductDetail = () => {
                         </div>
                       </div>
 
-                      {/* Product Specifications/Additional Info - MOVED CATEGORY TO BOTTOM */}
-                      <div className="mt-8 pt-6 border-t border-gray-100">
-                        <h3 className="text-sm font-medium text-gray-700 mb-4">Product Information</h3>
-                        <div className="space-y-3">
-                          {/* Category moved here - at the bottom */}
-                          <div className="flex items-center text-gray-600">
-                            {icons.tag}
-                            <span className="ml-2 text-sm">
-                              <span className="font-medium text-gray-700">Category:</span> {product.category}
+                      {/* Rating (if available) - Clean Design */}
+                      {product.averageRating > 0 && (
+                        <div className="mt-6 flex items-center">
+                          <div className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-lg">
+                            {icons.star}
+                            <span className="ml-2 font-medium">
+                              Rating: {product.averageRating.toFixed(1)}/5.0
                             </span>
                           </div>
-                          
-                          {product.averageRating > 0 && (
-                            <div className="flex items-center text-gray-600">
-                              {icons.star}
-                              <span className="ml-2 text-sm">
-                                <span className="font-medium text-gray-700">Rating:</span> {product.averageRating.toFixed(1)}/5.0
-                              </span>
-                            </div>
-                          )}
-                          
-                          {product.brand && (
-                            <div className="flex items-center text-gray-600">
-                              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
-                              </svg>
-                              <span className="ml-2 text-sm">
-                                <span className="font-medium text-gray-700">Brand:</span> {product.brand}
-                              </span>
-                            </div>
-                          )}
-                          
-                          {product.weight && (
-                            <div className="flex items-center text-gray-600">
-                              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-                              </svg>
-                              <span className="ml-2 text-sm">
-                                <span className="font-medium text-gray-700">Weight:</span> {product.weight} kg
-                              </span>
-                            </div>
-                          )}
-                          
-                          {product.dimensions && (
-                            <div className="flex items-center text-gray-600">
-                              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                              </svg>
-                              <span className="ml-2 text-sm">
-                                <span className="font-medium text-gray-700">Dimensions:</span> {product.dimensions}
-                              </span>
-                            </div>
-                          )}
                         </div>
-                      </div>
+                      )}
                     </div>
                   </div>
                 </div>
