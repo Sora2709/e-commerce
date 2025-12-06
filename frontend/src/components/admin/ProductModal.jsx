@@ -6,6 +6,8 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
   const [loading, setLoading] = useState(false)
   const [uploadingImages, setUploadingImages] = useState(false)
   const [activeSection, setActiveSection] = useState('basic')
+  
+  // Form state - NO active field in discount
   const [productForm, setProductForm] = useState({
     name: '',
     description: '',
@@ -15,7 +17,6 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
     images: [],
     featured: false,
     discount: {
-      active: false,
       type: 'percentage',
       value: '',
       startDate: '',
@@ -27,57 +28,88 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
     dimensions: ''
   })
 
+  // Calculate if discount should be active (SAME LOGIC AS MONGOOSE)
+  const calculateIsDiscountActive = () => {
+    const discountValue = parseFloat(productForm.discount.value) || 0
+    
+    // Check if discount has value > 0
+    if (!discountValue || discountValue <= 0) return false
+    
+    // Check if within date range
+    if (productForm.discount.startDate || productForm.discount.endDate) {
+      const now = new Date()
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      
+      if (productForm.discount.startDate) {
+        const start = new Date(productForm.discount.startDate)
+        const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate())
+        if (today < startDate) return false
+      }
+      
+      if (productForm.discount.endDate) {
+        const end = new Date(productForm.discount.endDate)
+        const endDate = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)
+        if (today >= endDate) return false
+      }
+    }
+    
+    return true
+  }
+
+  // Calculate current price for preview (SAME LOGIC AS MONGOOSE)
+  const calculateCurrentPrice = () => {
+    const price = parseFloat(productForm.price) || 0
+    const discountValue = parseFloat(productForm.discount.value) || 0
+    
+    if (!calculateIsDiscountActive() || !discountValue) return price
+
+    if (productForm.discount.type === 'percentage') {
+      return price * (1 - discountValue / 100)
+    } else {
+      return Math.max(0, price - discountValue)
+    }
+  }
+
+  // Calculate discount percentage for preview (SAME LOGIC AS MONGOOSE)
+  const calculateDiscountPercentage = () => {
+    const price = parseFloat(productForm.price) || 0
+    const discountValue = parseFloat(productForm.discount.value) || 0
+    
+    if (!calculateIsDiscountActive() || !discountValue || price <= 0) return 0
+    
+    if (productForm.discount.type === 'percentage') {
+      return discountValue
+    } else {
+      return Math.round((discountValue / price) * 100)
+    }
+  }
+
   useEffect(() => {
     if (editingProduct) {
-      const discountInfo = getDiscountInfo(editingProduct)
-      
+      // Use data from server including virtual fields
       setProductForm({
-        name: editingProduct.name,
-        description: editingProduct.description,
-        price: editingProduct.price.toString(),
-        category: editingProduct.category,
-        stock: editingProduct.stock.toString(),
+        name: editingProduct.name || '',
+        description: editingProduct.description || '',
+        price: editingProduct.price ? editingProduct.price.toString() : '',
+        category: editingProduct.category || '',
+        stock: editingProduct.stock ? editingProduct.stock.toString() : '',
         images: editingProduct.images && editingProduct.images.length > 0 
           ? editingProduct.images.map(img => (typeof img === 'string' ? { url: img } : img))
           : [],
         featured: editingProduct.featured || false,
         discount: {
-          active: discountInfo.hasDiscount,
-          type: discountInfo.type,
-          value: discountInfo.hasDiscount ? discountInfo.value.toString() : '',
+          type: editingProduct.discount?.type || 'percentage',
+          value: editingProduct.discount?.value ? editingProduct.discount.value.toString() : '',
           startDate: editingProduct.discount?.startDate || '',
           endDate: editingProduct.discount?.endDate || ''
         },
-        specifications: editingProduct.specifications ? 
-          (Array.isArray(editingProduct.specifications) 
-            ? editingProduct.specifications 
-            : editingProduct.specifications.split('\n').filter(spec => spec.trim())) 
-          : [],
+        specifications: editingProduct.specifications || [],
         brand: editingProduct.brand || '',
         weight: editingProduct.weight || '',
         dimensions: editingProduct.dimensions || ''
       })
     }
   }, [editingProduct])
-
-  const getDiscountInfo = (product) => {
-    if (!product.discount) {
-      return { hasDiscount: false, value: 0, type: 'percentage' }
-    }
-    
-    const discount = product.discount
-    const hasActiveDiscount = discount.active && parseFloat(discount.value) > 0
-    
-    if (hasActiveDiscount) {
-      return { 
-        hasDiscount: true, 
-        value: parseFloat(discount.value) || 0, 
-        type: discount.type || 'percentage'
-      }
-    }
-    
-    return { hasDiscount: false, value: 0, type: 'percentage' }
-  }
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -143,19 +175,6 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
     }))
   }
 
-  const calculateDiscountedPrice = () => {
-    const price = parseFloat(productForm.price) || 0
-    const discountValue = parseFloat(productForm.discount.value) || 0
-    
-    if (!productForm.discount.active || !discountValue) return price
-
-    if (productForm.discount.type === 'percentage') {
-      return price * (1 - discountValue / 100)
-    } else {
-      return Math.max(0, price - discountValue)
-    }
-  }
-
   const handleImageUpload = async (e) => {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
@@ -216,7 +235,7 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
       
       const { name, description, price, category, stock, images, featured, discount, specifications, brand, weight, dimensions } = productForm
       
-      // Basic validation
+      // Validation
       const requiredFields = ['name', 'description', 'price', 'category', 'stock']
       const missingFields = requiredFields.filter(field => !productForm[field]?.toString().trim())
       
@@ -244,14 +263,8 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
       }
 
       // Discount validation
-      if (discount.active) {
-        const discountValue = parseFloat(discount.value)
-        
-        if (isNaN(discountValue) || discountValue <= 0) {
-          toast.error('Please enter a valid discount value')
-          return
-        }
-
+      const discountValue = parseFloat(discount.value) || 0
+      if (discountValue > 0) {
         if (discount.type === 'percentage' && discountValue > 100) {
           toast.error('Discount percentage cannot exceed 100%')
           return
@@ -261,8 +274,19 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
           toast.error('Fixed discount cannot exceed product price')
           return
         }
+        
+        // Date validation
+        if (discount.startDate && discount.endDate) {
+          const start = new Date(discount.startDate)
+          const end = new Date(discount.endDate)
+          if (start >= end) {
+            toast.error('Discount start date must be before end date')
+            return
+          }
+        }
       }
 
+      // Prepare product data for MongoDB
       const productData = {
         name: name.trim(),
         description: description.trim(),
@@ -271,17 +295,23 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
         stock: parsedStock,
         images: images.map(img => img.url || img),
         featured: featured,
-        discount: discount.active ? {
+        // Save discount info (NO active field)
+        discount: {
           type: discount.type,
-          value: parseFloat(discount.value),
+          value: discountValue,
           startDate: discount.startDate || null,
-          endDate: discount.endDate || null,
-          active: true
-        } : null,
+          endDate: discount.endDate || null
+        },
         specifications: specifications.filter(spec => spec.trim()),
         brand: brand.trim(),
         weight: weight ? parseFloat(weight) : null,
         dimensions: dimensions.trim()
+      }
+
+      // Add rating fields if editing
+      if (editingProduct) {
+        productData.averageRating = editingProduct.averageRating || 0
+        productData.numReviews = editingProduct.numReviews || 0
       }
 
       if (editingProduct) {
@@ -296,7 +326,7 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
       onSave()
     } catch (error) {
       console.error('Product submission error:', error)
-      const errorMessage = error.message || 'Failed to save product'
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to save product'
       toast.error(errorMessage)
     } finally {
       setLoading(false)
@@ -307,7 +337,7 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
     setProductForm({ 
       name: '', description: '', price: '', category: '', stock: '', images: [],
       featured: false,
-      discount: { active: false, type: 'percentage', value: '', startDate: '', endDate: '' },
+      discount: { type: 'percentage', value: '', startDate: '', endDate: '' },
       specifications: [], brand: '', weight: '', dimensions: ''
     })
     setActiveSection('basic')
@@ -315,43 +345,10 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
   }
 
   const sections = [
-    { 
-      id: 'basic', 
-      label: 'Basic Info', 
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      ) 
-    },
-    { 
-      id: 'pricing', 
-      label: 'Pricing', 
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-        </svg>
-      ) 
-    },
-    { 
-      id: 'media', 
-      label: 'Media', 
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-      ) 
-    },
-    { 
-      id: 'advanced', 
-      label: 'Advanced', 
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      ) 
-    }
+    { id: 'basic', label: 'Basic Info', icon: '📝' },
+    { id: 'pricing', label: 'Pricing', icon: '💰' },
+    { id: 'media', label: 'Media', icon: '🖼️' },
+    { id: 'advanced', label: 'Advanced', icon: '⚙️' }
   ]
 
   return (
@@ -364,29 +361,16 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
       
       {/* Modal Container */}
       <div className="flex min-h-screen items-center justify-center p-4">
-        <div 
-          className="relative bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden border border-gray-100"
-          style={{
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)'
-          }}
-        >
+        <div className="relative bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden border border-gray-100">
           {/* Header */}
           <div className="px-8 py-6 border-b border-gray-100 bg-white">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-lg bg-gray-900 flex items-center justify-center">
-                  {editingProduct ? (
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                  )}
+                <div className="w-10 h-10 rounded-lg bg-gray-900 flex items-center justify-center text-white">
+                  {editingProduct ? '✏️' : '➕'}
                 </div>
                 <div>
-                  <h2 className="text-2xl font-semibold text-gray-900 tracking-tight">
+                  <h2 className="text-2xl font-semibold text-gray-900">
                     {editingProduct ? 'Edit Product' : 'New Product'}
                   </h2>
                   <p className="text-sm text-gray-500 mt-0.5">
@@ -394,13 +378,8 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
                   </p>
                 </div>
               </div>
-              <button
-                onClick={handleClose}
-                className="p-2 hover:bg-gray-50 rounded-lg transition-colors duration-200"
-              >
-                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+              <button onClick={handleClose} className="p-2 hover:bg-gray-50 rounded-lg">
+                ✕
               </button>
             </div>
 
@@ -411,22 +390,16 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
                   <React.Fragment key={section.id}>
                     <button
                       onClick={() => setActiveSection(section.id)}
-                      className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg transition-all duration-200 ${
+                      className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg transition-all ${
                         activeSection === section.id
                           ? 'bg-gray-900 text-white'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                       }`}
                     >
-                      <span className="text-gray-300">{section.icon}</span>
+                      <span>{section.icon}</span>
                       <span className="text-sm font-medium">{section.label}</span>
                     </button>
-                    {index < sections.length - 1 && (
-                      <div className="w-6 flex justify-center">
-                        <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </div>
-                    )}
+                    {index < sections.length - 1 && <div className="w-6 text-center text-gray-300">→</div>}
                   </React.Fragment>
                 ))}
               </div>
@@ -436,253 +409,151 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
           {/* Content */}
           <div className="px-8 py-6 max-h-[calc(100vh-200px)] overflow-y-auto">
             <form onSubmit={handleSubmit}>
-              {/* Basic Information Section */}
+              {/* Basic Information */}
               {activeSection === 'basic' && (
-                <div className="space-y-8 animate-fadeIn">
+                <div className="space-y-8">
                   <div className="space-y-6">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Product Name
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                          </svg>
-                        </div>
-                        <input
-                          type="text"
-                          name="name"
-                          required
-                          value={productForm.name}
-                          onChange={handleInputChange}
-                          className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200 placeholder:text-gray-400"
-                          placeholder="Enter product name"
-                        />
-                      </div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Product Name</label>
+                      <input
+                        type="text"
+                        name="name"
+                        required
+                        value={productForm.name}
+                        onChange={handleInputChange}
+                        className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                        placeholder="Enter product name"
+                      />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Description
-                      </label>
-                      <div className="relative">
-                        <div className="absolute top-3 left-3 pointer-events-none">
-                          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-                          </svg>
-                        </div>
-                        <textarea
-                          name="description"
-                          required
-                          value={productForm.description}
-                          onChange={handleInputChange}
-                          rows="4"
-                          className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200 placeholder:text-gray-400 resize-none"
-                          placeholder="Describe your product in detail"
-                        />
-                      </div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                      <textarea
+                        name="description"
+                        required
+                        value={productForm.description}
+                        onChange={handleInputChange}
+                        rows="4"
+                        className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                        placeholder="Describe your product in detail"
+                      />
                     </div>
                   </div>
 
                   <div className="space-y-6">
-                    <div className="flex items-center space-x-3">
-                      <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                      </svg>
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        Category & Brand
-                      </h3>
-                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900">Category & Brand</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Category
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
-                            </svg>
-                          </div>
-                          <select
-                            name="category"
-                            required
-                            value={productForm.category}
-                            onChange={handleInputChange}
-                            className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                          >
-                            <option value="">Select Category</option>
-                            <option value="electronics">Electronics</option>
-                            <option value="clothing">Clothing</option>
-                            <option value="books">Books</option>
-                            <option value="home">Home & Garden</option>
-                            <option value="sports">Sports</option>
-                            <option value="beauty">Beauty</option>
-                            <option value="toys">Toys</option>
-                            <option value="automotive">Automotive</option>
-                            <option value="health">Health & Wellness</option>
-                          </select>
-                        </div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                        <select
+                          name="category"
+                          required
+                          value={productForm.category}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                        >
+                          <option value="">Select Category</option>
+                          <option value="electronics">Electronics</option>
+                          <option value="clothing">Clothing</option>
+                          <option value="books">Books</option>
+                          <option value="home">Home & Garden</option>
+                          <option value="sports">Sports</option>
+                          <option value="beauty">Beauty</option>
+                          <option value="other">Other</option>
+                        </select>
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Brand
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
-                            </svg>
-                          </div>
-                          <input
-                            type="text"
-                            name="brand"
-                            value={productForm.brand}
-                            onChange={handleInputChange}
-                            className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200 placeholder:text-gray-400"
-                            placeholder="Brand name"
-                          />
-                        </div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Brand</label>
+                        <input
+                          type="text"
+                          name="brand"
+                          value={productForm.brand}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          placeholder="Brand name"
+                        />
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          Specifications
-                        </h3>
-                      </div>
+                      <h3 className="text-lg font-semibold text-gray-900">Specifications</h3>
                       <button
                         type="button"
                         onClick={addSpecification}
-                        className="flex items-center space-x-1 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 hover:bg-gray-50 rounded-lg transition-colors duration-200"
+                        className="text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 hover:bg-gray-50 rounded-lg"
                       >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                        <span>Add</span>
+                        + Add
                       </button>
                     </div>
 
                     <div className="space-y-3">
                       {productForm.specifications.length === 0 ? (
-                        <div className="relative">
-                          <div className="absolute top-3 left-3 pointer-events-none">
-                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
-                            </svg>
-                          </div>
-                          <textarea
-                            name="specifications"
-                            value={productForm.specifications.join('\n')}
-                            onChange={handleSpecificationsChange}
-                            rows="3"
-                            className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200 placeholder:text-gray-400 font-mono text-sm"
-                            placeholder="Processor: Intel i7&#10;RAM: 16GB&#10;Storage: 512GB SSD"
-                          />
-                        </div>
+                        <textarea
+                          name="specifications"
+                          value=""
+                          onChange={handleSpecificationsChange}
+                          rows="3"
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          placeholder="Processor: Intel i7\nRAM: 16GB\nStorage: 512GB SSD"
+                        />
                       ) : (
                         productForm.specifications.map((spec, index) => (
-                          <div key={index} className="flex items-center space-x-3 group">
-                            <div className="flex-1 relative">
-                              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
-                                </svg>
-                              </div>
-                              <input
-                                type="text"
-                                value={spec}
-                                onChange={(e) => updateSpecification(index, e.target.value)}
-                                className="pl-10 w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200 text-sm"
-                                placeholder="Enter specification"
-                              />
-                            </div>
+                          <div key={index} className="flex items-center space-x-3">
+                            <input
+                              type="text"
+                              value={spec}
+                              onChange={(e) => updateSpecification(index, e.target.value)}
+                              className="flex-1 px-4 py-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                              placeholder="Enter specification"
+                            />
                             <button
                               type="button"
                               onClick={() => removeSpecification(index)}
-                              className="opacity-0 group-hover:opacity-100 p-2 text-gray-400 hover:text-red-500 transition-all duration-200"
+                              className="p-2 text-gray-400 hover:text-red-500"
                             >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
+                              ✕
                             </button>
                           </div>
                         ))
                       )}
                     </div>
-
-                    <div className="text-sm text-gray-500 space-y-1">
-                      <div className="flex items-center">
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span>Enter one specification per line</span>
-                      </div>
-                      <div className="flex items-center">
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Examples: "Processor: Intel i7", "RAM: 16GB", "Storage: 512GB SSD"</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
               )}
 
-              {/* Pricing & Stock Section */}
+              {/* Pricing & Stock */}
               {activeSection === 'pricing' && (
-                <div className="space-y-8 animate-fadeIn">
+                <div className="space-y-8">
                   <div className="space-y-6">
-                    <div className="flex items-center space-x-3">
-                      <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                      </svg>
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        Price & Stock
-                      </h3>
-                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900">Price & Stock</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                          Price
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span className="text-gray-500">$</span>
-                          </div>
-                          <input
-                            type="text"
-                            name="price"
-                            required
-                            value={productForm.price}
-                            onChange={handleInputChange}
-                            className="pl-8 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                            placeholder="0.00"
-                          />
-                        </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Price ($)</label>
+                        <input
+                          type="text"
+                          name="price"
+                          required
+                          value={productForm.price}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          placeholder="0.00"
+                        />
                       </div>
 
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                          Stock Quantity
-                        </label>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Stock Quantity</label>
                         <input
                           type="text"
                           name="stock"
                           required
                           value={productForm.stock}
                           onChange={handleInputChange}
-                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
                           placeholder="0"
                         />
                       </div>
@@ -691,178 +562,135 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
 
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-amber-50 rounded-lg">
-                          <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                          </svg>
-                        </div>
-                        <div className="space-y-1">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            Discount Settings
-                          </h3>
-                          <p className="text-sm text-gray-500">
-                            Apply promotional pricing to this product
-                          </p>
-                        </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">Discount Settings</h3>
+                        <p className="text-sm text-gray-500">
+                          {calculateIsDiscountActive() ? '✓ Discount is active' : 'Discount is inactive'}
+                        </p>
                       </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={productForm.discount.active}
-                          onChange={(e) => handleDiscountChange('active', e.target.checked)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-12 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gray-900"></div>
-                      </label>
+                      <div className={`px-3 py-1.5 rounded-full text-sm font-medium ${
+                        calculateIsDiscountActive() 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-gray-100 text-gray-800'
+                      }`}>
+                        {calculateIsDiscountActive() ? 'ACTIVE' : 'INACTIVE'}
+                      </div>
                     </div>
 
-                    {productForm.discount.active && (
-                      <div className="space-y-6 pl-2 border-l-2 border-gray-100">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
-                              Discount Type
-                            </label>
-                            <select
-                              value={productForm.discount.type}
-                              onChange={(e) => handleDiscountChange('type', e.target.value)}
-                              className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                            >
-                              <option value="percentage">Percentage (%)</option>
-                              <option value="fixed">Fixed Amount ($)</option>
-                            </select>
-                          </div>
-                          <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
-                              Discount Value
-                            </label>
-                            <div className="relative">
-                              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <span className="text-gray-500">
-                                  {productForm.discount.type === 'percentage' ? '%' : '$'}
-                                </span>
-                              </div>
-                              <input
-                                type="number"
-                                value={productForm.discount.value}
-                                onChange={(e) => handleDiscountChange('value', e.target.value)}
-                                className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                                placeholder={productForm.discount.type === 'percentage' ? '10' : '5.00'}
-                                min="0"
-                                step={productForm.discount.type === 'percentage' ? '1' : '0.01'}
-                              />
+                    <div className="space-y-6 pl-2 border-l-2 border-gray-100">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Discount Type</label>
+                          <select
+                            value={productForm.discount.type}
+                            onChange={(e) => handleDiscountChange('type', e.target.value)}
+                            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          >
+                            <option value="percentage">Percentage (%)</option>
+                            <option value="fixed">Fixed Amount ($)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Discount Value</label>
+                          <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                              <span className="text-gray-500">
+                                {productForm.discount.type === 'percentage' ? '%' : '$'}
+                              </span>
                             </div>
+                            <input
+                              type="number"
+                              value={productForm.discount.value}
+                              onChange={(e) => handleDiscountChange('value', e.target.value)}
+                              className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                              placeholder={productForm.discount.type === 'percentage' ? '10' : '5.00'}
+                              min="0"
+                              step={productForm.discount.type === 'percentage' ? '1' : '0.01'}
+                            />
                           </div>
                         </div>
+                      </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
-                              Start Date
-                            </label>
-                            <div className="relative">
-                              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                              </div>
-                              <input
-                                type="date"
-                                value={productForm.discount.startDate}
-                                onChange={(e) => handleDiscountChange('startDate', e.target.value)}
-                                className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                              />
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
-                              End Date
-                            </label>
-                            <div className="relative">
-                              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                              </div>
-                              <input
-                                type="date"
-                                value={productForm.discount.endDate}
-                                onChange={(e) => handleDiscountChange('endDate', e.target.value)}
-                                className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                              />
-                            </div>
-                          </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                          <input
+                            type="date"
+                            value={productForm.discount.startDate}
+                            onChange={(e) => handleDiscountChange('startDate', e.target.value)}
+                            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          />
                         </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                          <input
+                            type="date"
+                            value={productForm.discount.endDate}
+                            onChange={(e) => handleDiscountChange('endDate', e.target.value)}
+                            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          />
+                        </div>
+                      </div>
 
-                        {/* Discount Preview */}
-                        {productForm.price && productForm.discount.value && (
-                          <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-6 border border-gray-200">
-                            <div className="flex items-center space-x-2 mb-4">
-                              <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                              <h4 className="font-semibold text-gray-900">Price Preview</h4>
+                      {/* Discount Preview */}
+                      {productForm.price && productForm.discount.value && (
+                        <div className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-6 border border-gray-200">
+                          <div className="flex items-center justify-between mb-4">
+                            <h4 className="font-semibold text-gray-900">Price Preview</h4>
+                            <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                              calculateIsDiscountActive() 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {calculateIsDiscountActive() ? 'Active' : 'Inactive'}
                             </div>
-                            <div className="grid grid-cols-3 gap-4">
-                              <div className="text-center p-4 bg-white rounded-lg border border-gray-200">
-                                <p className="text-sm text-gray-600 mb-1">Original</p>
-                                <p className="text-xl font-semibold text-gray-900">
-                                  ${parseFloat(productForm.price).toFixed(2)}
-                                </p>
-                              </div>
-                              <div className="text-center p-4 bg-white rounded-lg border border-gray-200">
-                                <p className="text-sm text-gray-600 mb-1">Discount</p>
-                                <p className="text-xl font-semibold text-gray-900">
-                                  {productForm.discount.type === 'percentage' 
-                                    ? `${productForm.discount.value}%` 
-                                    : `-$${parseFloat(productForm.discount.value).toFixed(2)}`
-                                  }
-                                </p>
-                              </div>
-                              <div className="text-center p-4 bg-gray-900 rounded-lg">
-                                <p className="text-sm text-gray-300 mb-1">Final Price</p>
-                                <p className="text-2xl font-semibold text-white">
-                                  ${calculateDiscountedPrice().toFixed(2)}
-                                </p>
-                              </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-4">
+                            <div className="text-center p-4 bg-white rounded-lg border border-gray-200">
+                              <p className="text-sm text-gray-600 mb-1">Original</p>
+                              <p className="text-xl font-semibold text-gray-900">
+                                ${parseFloat(productForm.price).toFixed(2)}
+                              </p>
                             </div>
-                            <div className="mt-4 text-center">
-                              <p className="text-sm text-emerald-700 flex items-center justify-center space-x-1">
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                                </svg>
-                                <span>You save: ${(parseFloat(productForm.price) - calculateDiscountedPrice()).toFixed(2)}</span>
+                            <div className="text-center p-4 bg-white rounded-lg border border-gray-200">
+                              <p className="text-sm text-gray-600 mb-1">Discount</p>
+                              <p className="text-xl font-semibold text-gray-900">
+                                {productForm.discount.type === 'percentage' 
+                                  ? `${productForm.discount.value}%` 
+                                  : `-$${parseFloat(productForm.discount.value).toFixed(2)}`
+                                }
+                              </p>
+                            </div>
+                            <div className="text-center p-4 bg-gray-900 rounded-lg">
+                              <p className="text-sm text-gray-300 mb-1">Final Price</p>
+                              <p className="text-2xl font-semibold text-white">
+                                ${calculateCurrentPrice().toFixed(2)}
                               </p>
                             </div>
                           </div>
-                        )}
-                      </div>
-                    )}
+                          <div className="mt-4 flex items-center justify-between text-sm">
+                            <p className="text-emerald-700">
+                              You save: ${(parseFloat(productForm.price) - calculateCurrentPrice()).toFixed(2)}
+                            </p>
+                            <p className="text-blue-600">
+                              Discount: {calculateDiscountPercentage()}%
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* Media Section */}
+              {/* Media */}
               {activeSection === 'media' && (
-                <div className="space-y-8 animate-fadeIn">
+                <div className="space-y-8">
                   <div className="space-y-6">
-                    <div className="flex items-center space-x-3">
-                      <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          Product Images
-                        </h3>
-                        <p className="text-sm text-gray-500 mt-0.5">
-                          Upload high-quality images of your product
-                        </p>
-                      </div>
-                    </div>
-
+                    <h3 className="text-lg font-semibold text-gray-900">Product Images</h3>
+                    
                     {/* Upload Area */}
-                    <div className="border-2 border-dashed border-gray-200 rounded-xl p-12 text-center transition-colors duration-200 hover:border-gray-900/30">
+                    <div className="border-2 border-dashed border-gray-200 rounded-xl p-12 text-center hover:border-gray-900/30">
                       <input
                         type="file"
                         multiple
@@ -875,14 +703,9 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
                       <label htmlFor="image-upload" className="cursor-pointer block">
                         <div className="mb-4">
                           {uploadingImages ? (
-                            <svg className="animate-spin w-12 h-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
+                            <div className="animate-spin w-12 h-12 mx-auto border-4 border-gray-200 border-t-gray-900 rounded-full" />
                           ) : (
-                            <svg className="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
+                            <div className="w-12 h-12 mx-auto text-gray-400">🖼️</div>
                           )}
                         </div>
                         <div className="space-y-2">
@@ -900,12 +723,7 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
                     {productForm.images.length > 0 && (
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-2">
-                            <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
-                            </svg>
-                            <h4 className="font-medium text-gray-900">Uploaded Images</h4>
-                          </div>
+                          <h4 className="font-medium text-gray-900">Uploaded Images</h4>
                           <span className="text-sm text-gray-500">
                             {productForm.images.length} of 8
                           </span>
@@ -913,29 +731,24 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                           {productForm.images.map((image, index) => (
                             <div key={index} className="relative group">
-                              <div className="aspect-square overflow-hidden rounded-lg border-2 border-gray-100 transition-all duration-200 group-hover:border-gray-300">
+                              <div className="aspect-square overflow-hidden rounded-lg border-2 border-gray-100 group-hover:border-gray-300">
                                 <img
                                   src={image.url || image}
                                   alt={`Preview ${index + 1}`}
-                                  className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                  className="w-full h-full object-cover group-hover:scale-105"
                                 />
                               </div>
                               {index === 0 && (
-                                <div className="absolute top-2 left-2 bg-gray-900 text-white text-xs px-2 py-1 rounded flex items-center space-x-1">
-                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                                  </svg>
-                                  <span>Primary</span>
+                                <div className="absolute top-2 left-2 bg-gray-900 text-white text-xs px-2 py-1 rounded">
+                                  Primary
                                 </div>
                               )}
                               <button
                                 type="button"
                                 onClick={() => removeImage(index)}
-                                className="absolute top-2 right-2 w-7 h-7 bg-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-sm hover:shadow"
+                                className="absolute top-2 right-2 w-7 h-7 bg-white rounded-full opacity-0 group-hover:opacity-100 shadow-sm"
                               >
-                                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                                ✕
                               </button>
                             </div>
                           ))}
@@ -946,73 +759,47 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
                 </div>
               )}
 
-              {/* Advanced Section */}
+              {/* Advanced */}
               {activeSection === 'advanced' && (
-                <div className="space-y-8 animate-fadeIn">
+                <div className="space-y-8">
                   <div className="space-y-6">
-                    <div className="flex items-center space-x-3">
-                      <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                      </svg>
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        Product Details
-                      </h3>
-                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900">Product Details</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                          Weight (kg)
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-                            </svg>
-                          </div>
-                          <input
-                            type="text"
-                            name="weight"
-                            value={productForm.weight}
-                            onChange={handleInputChange}
-                            className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                            placeholder="0.5"
-                          />
-                        </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Weight (kg)</label>
+                        <input
+                          type="text"
+                          name="weight"
+                          value={productForm.weight}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          placeholder="0.5"
+                        />
                       </div>
 
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                          Dimensions
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                          </div>
-                          <input
-                            type="text"
-                            name="dimensions"
-                            value={productForm.dimensions}
-                            onChange={handleInputChange}
-                            className="pl-10 w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-all duration-200"
-                            placeholder="L × W × H (cm)"
-                          />
-                        </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Dimensions</label>
+                        <input
+                          type="text"
+                          name="dimensions"
+                          value={productForm.dimensions}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-gray-900"
+                          placeholder="L × W × H (cm)"
+                        />
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-4">
-                    <div className="flex items-start space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors duration-200">
+                    <div className="flex items-start space-x-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
                       <input
                         type="checkbox"
                         name="featured"
                         checked={productForm.featured}
                         onChange={handleInputChange}
-                        className="w-5 h-5 text-gray-900 border-gray-300 rounded focus:ring-gray-900 transition-colors mt-0.5"
+                        className="w-5 h-5 text-gray-900 border-gray-300 rounded focus:ring-gray-900 mt-0.5"
                       />
                       <div className="space-y-1">
                         <label className="text-sm font-medium text-gray-900 cursor-pointer">
@@ -1035,48 +822,28 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
               <button
                 type="button"
                 onClick={handleClose}
-                className="flex items-center space-x-2 px-6 py-3 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors duration-200"
+                className="flex items-center space-x-2 px-6 py-3 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                <span>Cancel</span>
+                Cancel
               </button>
               <div className="flex items-center space-x-3">
-                <div className="text-sm text-gray-500 flex items-center space-x-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span>
-                    Step {sections.findIndex(s => s.id === activeSection) + 1} of {sections.length}
-                  </span>
+                <div className="text-sm text-gray-500">
+                  Step {sections.findIndex(s => s.id === activeSection) + 1} of {sections.length}
                 </div>
                 <button
                   type="submit"
                   onClick={handleSubmit}
                   disabled={loading || uploadingImages || productForm.images.length === 0}
-                  className="flex items-center space-x-2 px-8 py-3 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                  className="flex items-center space-x-2 px-8 py-3 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>
-                      <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
+                      <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
                       <span>Saving...</span>
                     </>
                   ) : (
                     <>
-                      {editingProduct ? (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                        </svg>
-                      )}
-                      <span>{editingProduct ? 'Update Product' : 'Create Product'}</span>
+                      {editingProduct ? 'Update Product' : 'Create Product'}
                     </>
                   )}
                 </button>
@@ -1085,23 +852,6 @@ const ProductModal = ({ editingProduct, onClose, onSave, user }) => {
           </div>
         </div>
       </div>
-
-      {/* Animation */}
-      <style jsx>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(8px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.2s ease-out;
-        }
-      `}</style>
     </div>
   )
 }
