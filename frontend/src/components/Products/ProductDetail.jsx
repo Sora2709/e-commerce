@@ -14,24 +14,10 @@ const ProductDetail = () => {
   const [loading, setLoading] = useState(true)
   const [selectedImage, setSelectedImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
-  const [showDropdown, setShowDropdown] = useState(false)
-  const quantityRef = useRef(null)
-  const dropdownRef = useRef(null)
 
   useEffect(() => {
     fetchProduct()
   }, [id])
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowDropdown(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   const fetchProduct = async () => {
     try {
@@ -113,17 +99,22 @@ const ProductDetail = () => {
     if (!product) return
     
     const value = e.target.value.replace(/[^0-9]/g, '')
-    if (value === '') return
+    if (value === '') {
+      setQuantity(1)
+      return
+    }
     
     const numValue = parseInt(value, 10)
     const maxQuantity = Math.min(product.stock, 99)
-    const validatedValue = Math.max(1, Math.min(numValue, maxQuantity))
     
     if (numValue > maxQuantity) {
       toast.error(`Maximum available quantity is ${maxQuantity}`)
+      setQuantity(maxQuantity)
+    } else if (numValue < 1) {
+      setQuantity(1)
+    } else {
+      setQuantity(numValue)
     }
-    
-    setQuantity(validatedValue)
   }
 
   const handleQuantityBlur = (e) => {
@@ -148,9 +139,6 @@ const ProductDetail = () => {
     handleAddToCart()
     navigate('/cart')
   }
-
-  // Quick select options (most common quantities)
-  const quickSelectOptions = [1, 2, 3, 4, 5, 10]
 
   // Professional Checkout-style Icons
   const icons = {
@@ -218,11 +206,6 @@ const ProductDetail = () => {
     minus: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
-      </svg>
-    ),
-    chevronDown: (
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
       </svg>
     )
   }
@@ -401,22 +384,22 @@ const ProductDetail = () => {
                         </div>
                       </div>
 
-                      {/* Professional Quantity Selector */}
+                      {/* Clean Professional Quantity Selector */}
                       <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 mb-3">
                           Quantity
                         </label>
-                        <div className="space-y-3">
-                          {/* Modern Quantity Input */}
-                          <div className="relative inline-flex items-center">
+                        <div className="space-y-4">
+                          {/* Modern Quantity Input with +/- buttons */}
+                          <div className="flex items-center">
                             {/* Decrement Button */}
                             <button
                               onClick={handleQuantityDecrement}
                               disabled={product.stock === 0 || quantity <= 1}
-                              className={`inline-flex items-center justify-center w-10 h-12 rounded-l-lg border border-r-0 transition-colors ${
+                              className={`inline-flex items-center justify-center w-12 h-12 rounded-l-lg border border-r-0 transition-all ${
                                 product.stock === 0 || quantity <= 1
                                   ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
-                                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400'
+                                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400 active:bg-gray-100'
                               }`}
                               aria-label="Decrease quantity"
                             >
@@ -426,19 +409,18 @@ const ProductDetail = () => {
                             {/* Quantity Input */}
                             <div className="relative">
                               <input
-                                ref={quantityRef}
                                 type="text"
                                 value={quantity}
                                 onChange={handleQuantityInputChange}
                                 onBlur={handleQuantityBlur}
                                 disabled={product.stock === 0}
-                                className="w-20 h-12 text-center border-y border-gray-300 text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
+                                className="w-24 h-12 text-center border-y border-gray-300 text-gray-900 font-medium text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
                                 aria-label="Quantity"
                               />
                               {/* Max quantity indicator */}
                               {product.stock > 0 && (
                                 <div className="absolute -bottom-6 left-0 right-0 text-xs text-gray-500 text-center">
-                                  Max: {Math.min(product.stock, 99)}
+                                  Maximum: {Math.min(product.stock, 99)}
                                 </div>
                               )}
                             </div>
@@ -447,10 +429,10 @@ const ProductDetail = () => {
                             <button
                               onClick={handleQuantityIncrement}
                               disabled={product.stock === 0 || quantity >= Math.min(product.stock, 99)}
-                              className={`inline-flex items-center justify-center w-10 h-12 rounded-r-lg border border-l-0 transition-colors ${
+                              className={`inline-flex items-center justify-center w-12 h-12 rounded-r-lg border border-l-0 transition-all ${
                                 product.stock === 0 || quantity >= Math.min(product.stock, 99)
                                   ? 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
-                                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400'
+                                  : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400 active:bg-gray-100'
                               }`}
                               aria-label="Increase quantity"
                             >
@@ -458,89 +440,13 @@ const ProductDetail = () => {
                             </button>
                           </div>
 
-                          {/* Quick Select Options */}
-                          <div>
-                            <p className="text-xs text-gray-500 mb-2">Quick select:</p>
-                            <div className="flex flex-wrap gap-2">
-                              {quickSelectOptions
-                                .filter(qty => qty <= Math.min(product.stock, 99))
-                                .map((qty) => (
-                                  <button
-                                    key={qty}
-                                    onClick={() => handleQuantityChange(qty)}
-                                    disabled={product.stock === 0}
-                                    className={`px-3 py-1.5 text-sm rounded-lg border transition-all ${
-                                      quantity === qty
-                                        ? 'bg-blue-50 border-blue-500 text-blue-700 font-medium'
-                                        : 'bg-white border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-gray-50'
-                                    } ${product.stock === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                  >
-                                    {qty}
-                                  </button>
-                                ))}
-                              
-                              {/* Custom quantity dropdown */}
-                              {product.stock > 10 && (
-                                <div className="relative" ref={dropdownRef}>
-                                  <button
-                                    onClick={() => product.stock > 0 && setShowDropdown(!showDropdown)}
-                                    disabled={product.stock === 0}
-                                    className={`flex items-center space-x-1 px-3 py-1.5 text-sm rounded-lg border transition-all ${
-                                      showDropdown
-                                        ? 'bg-blue-50 border-blue-500 text-blue-700'
-                                        : 'bg-white border-gray-300 text-gray-700 hover:border-gray-400'
-                                    } ${product.stock === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                  >
-                                    <span>More</span>
-                                    <svg 
-                                      className={`w-3 h-3 transform transition-transform ${showDropdown ? 'rotate-180' : ''}`}
-                                      fill="none" 
-                                      stroke="currentColor" 
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </button>
-                                  
-                                  {showDropdown && product.stock > 0 && (
-                                    <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-20 w-40 max-h-48 overflow-y-auto">
-                                      <div className="p-2">
-                                        <div className="text-xs text-gray-500 font-medium mb-2">Select quantity</div>
-                                        <div className="grid grid-cols-3 gap-1">
-                                          {[...Array(Math.min(product.stock, 99))].map((_, i) => {
-                                            const qty = i + 1
-                                            if (qty <= 10) return null // Skip first 10 (already in quick select)
-                                            
-                                            return (
-                                              <button
-                                                key={qty}
-                                                onClick={() => {
-                                                  handleQuantityChange(qty)
-                                                  setShowDropdown(false)
-                                                }}
-                                                className={`p-2 text-sm rounded hover:bg-blue-50 hover:text-blue-700 ${
-                                                  quantity === qty 
-                                                    ? 'bg-blue-50 text-blue-700 font-medium' 
-                                                    : 'text-gray-700'
-                                                }`}
-                                              >
-                                                {qty}
-                                              </button>
-                                            )
-                                          })}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Stock availability message */}
+                          {/* Stock availability message - Clean Design */}
                           {product.stock > 0 && product.stock <= 10 && (
-                            <div className="text-xs text-amber-600 bg-amber-50 p-2 rounded-lg">
-                              ⚠️ Only {product.stock} left in stock
+                            <div className="flex items-center text-sm text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
+                              <svg className="w-5 h-5 mr-2 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                              </svg>
+                              <span>Only {product.stock} left in stock</span>
                             </div>
                           )}
                         </div>
