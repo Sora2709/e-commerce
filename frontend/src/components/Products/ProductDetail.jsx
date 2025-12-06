@@ -411,7 +411,7 @@ const ProductDetail = () => {
                               {icons.minus}
                             </button>
                             
-                            {/* Quantity Input */}
+                            {/* Quantity Input - REMOVED MAXIMUM INDICATOR */}
                             <div className="relative">
                               <input
                                 type="text"
@@ -450,8 +450,8 @@ const ProductDetail = () => {
                       </div>
 
                       {/* Category Display - SIMPLE TEXT STYLE */}
-                      <div className="text-sm text-gray-500">
-                        <span>Category: {product.category}</span>
+                      <div className="mt-6">
+                        <span className="text-gray-700">Category: {product.category}</span>
                       </div>
 
                       {/* Rating (if available) */}
