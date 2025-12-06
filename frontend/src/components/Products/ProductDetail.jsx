@@ -422,12 +422,6 @@ const ProductDetail = () => {
                                 className="w-24 h-12 text-center border-y border-gray-300 text-gray-900 font-medium text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
                                 aria-label="Quantity"
                               />
-                              {/* Max quantity indicator */}
-                              {product.stock > 0 && (
-                                <div className="absolute -bottom-6 left-0 right-0 text-xs text-gray-500 text-center">
-                                  Maximum: {Math.min(product.stock, 99)}
-                                </div>
-                              )}
                             </div>
                             
                             {/* Increment Button */}
@@ -455,12 +449,9 @@ const ProductDetail = () => {
                         </div>
                       </div>
 
-                      {/* Category Display - MOVED TO BOTTOM AFTER QUANTITY */}
-                      <div className="pt-6 border-t mt-6">
-                        <div className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium">
-                          {icons.tag}
-                          <span className="ml-2">Category: {product.category}</span>
-                        </div>
+                      {/* Category Display - SIMPLE TEXT STYLE */}
+                      <div className="text-sm text-gray-500">
+                        <span>Category: {product.category}</span>
                       </div>
 
                       {/* Rating (if available) */}
