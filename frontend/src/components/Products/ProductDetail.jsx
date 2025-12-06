@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
@@ -206,6 +206,11 @@ const ProductDetail = () => {
     minus: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
+      </svg>
+    ),
+    warning: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
       </svg>
     )
   }
@@ -417,7 +422,7 @@ const ProductDetail = () => {
                                 className="w-24 h-12 text-center border-y border-gray-300 text-gray-900 font-medium text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-500"
                                 aria-label="Quantity"
                               />
-                              {/* Max quantity indicator */}
+                              {/* Max quantity indicator - PROPER FONT SIZE */}
                               {product.stock > 0 && (
                                 <div className="absolute -bottom-6 left-0 right-0 text-xs text-gray-500 text-center">
                                   Maximum: {Math.min(product.stock, 99)}
@@ -443,27 +448,68 @@ const ProductDetail = () => {
                           {/* Stock availability message - Clean Design */}
                           {product.stock > 0 && product.stock <= 10 && (
                             <div className="flex items-center text-sm text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
-                              <svg className="w-5 h-5 mr-2 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                              </svg>
-                              <span>Only {product.stock} left in stock</span>
+                              {icons.warning}
+                              <span className="ml-2">Only {product.stock} left in stock</span>
                             </div>
                           )}
                         </div>
                       </div>
 
-                      {/* Additional Info */}
-                      <div className="space-y-3 text-sm">
-                        <div className="flex items-center text-gray-600">
-                          {icons.tag}
-                          <span className="ml-2">Category: {product.category}</span>
-                        </div>
-                        {product.averageRating > 0 && (
+                      {/* Product Specifications/Additional Info - MOVED CATEGORY TO BOTTOM */}
+                      <div className="mt-8 pt-6 border-t border-gray-100">
+                        <h3 className="text-sm font-medium text-gray-700 mb-4">Product Information</h3>
+                        <div className="space-y-3">
+                          {/* Category moved here - at the bottom */}
                           <div className="flex items-center text-gray-600">
-                            {icons.star}
-                            <span className="ml-2">Rating: {product.averageRating.toFixed(1)}/5.0</span>
+                            {icons.tag}
+                            <span className="ml-2 text-sm">
+                              <span className="font-medium text-gray-700">Category:</span> {product.category}
+                            </span>
                           </div>
-                        )}
+                          
+                          {product.averageRating > 0 && (
+                            <div className="flex items-center text-gray-600">
+                              {icons.star}
+                              <span className="ml-2 text-sm">
+                                <span className="font-medium text-gray-700">Rating:</span> {product.averageRating.toFixed(1)}/5.0
+                              </span>
+                            </div>
+                          )}
+                          
+                          {product.brand && (
+                            <div className="flex items-center text-gray-600">
+                              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+                              </svg>
+                              <span className="ml-2 text-sm">
+                                <span className="font-medium text-gray-700">Brand:</span> {product.brand}
+                              </span>
+                            </div>
+                          )}
+                          
+                          {product.weight && (
+                            <div className="flex items-center text-gray-600">
+                              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+                              </svg>
+                              <span className="ml-2 text-sm">
+                                <span className="font-medium text-gray-700">Weight:</span> {product.weight} kg
+                              </span>
+                            </div>
+                          )}
+                          
+                          {product.dimensions && (
+                            <div className="flex items-center text-gray-600">
+                              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                              </svg>
+                              <span className="ml-2 text-sm">
+                                <span className="font-medium text-gray-700">Dimensions:</span> {product.dimensions}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
