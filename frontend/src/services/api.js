@@ -1,226 +1,99 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002';
-const UPLOADS_URL = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5002/uploads';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002/api'
 
 class ApiService {
   constructor() {
-    this.baseURL = API_BASE_URL;
-    this.uploadsURL = UPLOADS_URL;
-    
-    // Force HTTPS in production
-    if (import.meta.env.PROD) {
-      this.baseURL = this.baseURL.replace(/^http:\/\//, 'https://');
-      this.uploadsURL = this.uploadsURL.replace(/^http:\/\//, 'https://');
-    }
-  }
-
-  getSecureUrl(endpoint) {
-    let url = endpoint.startsWith('http') 
-      ? endpoint 
-      : `${this.baseURL}${endpoint}`;
-    
-    // Ensure HTTPS in production
-    if (import.meta.env.PROD) {
-      url = url.replace(/^http:\/\//, 'https://');
-    }
-    
-    return url;
-  }
-
-  getImageUrl(imagePath) {
-    if (!imagePath) return '';
-    
-    // If it's already a full URL, ensure HTTPS
-    if (imagePath.startsWith('http')) {
-      return this.ensureHttps(imagePath);
-    }
-    
-    // If it's a relative path starting with /uploads
-    if (imagePath.startsWith('/uploads')) {
-      return `${this.baseURL}${imagePath}`;
-    }
-    
-    // If it's just a filename
-    return `${this.uploadsURL}/${imagePath}`;
-  }
-
-  ensureHttps(url) {
-    if (!url || typeof url !== 'string') return '';
-    
-    // Already HTTPS
-    if (url.startsWith('https://')) return url;
-    
-    // Convert HTTP to HTTPS
-    if (url.startsWith('http://')) {
-      return url.replace('http://', 'https://');
-    }
-    
-    return url;
-  }
-
-  // Transform all URLs in response data to HTTPS
-  transformResponseUrls(data) {
-    if (!data) return data;
-
-    const transform = (obj) => {
-      if (Array.isArray(obj)) {
-        return obj.map(item => transform(item));
-      }
-      
-      if (obj && typeof obj === 'object') {
-        const result = {};
-        
-        for (const [key, value] of Object.entries(obj)) {
-          // Transform image-related fields
-          if (
-            key === 'image' || 
-            key === 'images' || 
-            key === 'avatar' ||
-            key === 'profileImage' ||
-            key === 'thumbnail' ||
-            key.endsWith('Url') ||
-            key.includes('Image') ||
-            key.includes('image')
-          ) {
-            if (Array.isArray(value)) {
-              result[key] = value.map(url => this.getImageUrl(url));
-            } else if (typeof value === 'string') {
-              result[key] = this.getImageUrl(value);
-            } else {
-              result[key] = value;
-            }
-          } else if (value && typeof value === 'object') {
-            result[key] = transform(value);
-          } else {
-            result[key] = value;
-          }
-        }
-        
-        return result;
-      }
-      
-      return obj;
-    };
-
-    return transform(data);
+    this.baseURL = API_BASE_URL
   }
 
   async request(endpoint, options = {}) {
-    const url = this.getSecureUrl(endpoint);
+    const url = `${this.baseURL}${endpoint}`
     
+    console.log(`API ${options.method || 'GET'} Request to:`, url)
+    console.log('Request data:', options.body)
+
     const config = {
-      credentials: 'include',
       headers: {
-        'Accept': 'application/json',
+        // Don't set default Content-Type - let fetch handle it
         ...options.headers,
       },
       ...options,
-    };
+    }
 
-    // Handle request body
-    if (config.body) {
-      if (config.body instanceof FormData) {
-        // Let browser set Content-Type for FormData
-      } else if (typeof config.body === 'object') {
-        config.headers['Content-Type'] = 'application/json';
-        config.body = JSON.stringify(config.body);
-      }
+    // Only stringify if it's a regular object and not FormData
+    if (config.body && typeof config.body === 'object' && !(config.body instanceof FormData)) {
+      config.headers['Content-Type'] = 'application/json'
+      config.body = JSON.stringify(config.body)
     }
 
     try {
-      const response = await fetch(url, config);
+      const response = await fetch(url, config)
       
-      const contentType = response.headers.get('content-type') || '';
+      console.log('Response status:', response.status)
       
-      let data;
-      if (contentType.includes('application/json')) {
-        data = await response.json();
-        
-        // Transform URLs to HTTPS
-        data = this.transformResponseUrls(data);
-      } else if (contentType.includes('text/')) {
-        data = await response.text();
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type')
+      let data
+      
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json()
       } else {
-        data = await response.blob();
+        const text = await response.text()
+        console.log('Non-JSON response:', text)
+        
+        // For non-JSON responses that are successful, return the text
+        if (response.ok) {
+          return text
+        }
+        throw new Error(`Unexpected response type: ${text}`)
       }
 
       if (!response.ok) {
-        const error = new Error(data?.message || `HTTP error ${response.status}`);
-        error.status = response.status;
-        error.data = data;
-        throw error;
+        console.log('Error response data:', data)
+        throw new Error(data.message || `HTTP error! status: ${response.status}`)
       }
 
-      return data;
+      return data
     } catch (error) {
-      if (import.meta.env.DEV) {
-        console.error('API request failed:', error.message, 'URL:', endpoint);
-      }
-      
-      throw error;
+      console.error('API request failed:', error)
+      throw new Error(error.message || 'Network error. Please check your connection.')
     }
   }
 
-  async authenticatedRequest(endpoint, options = {}) {
-    const token = this.getToken();
-    
+  async authenticatedRequest(endpoint, options = {}, token) {
     if (!token) {
-      throw new Error('Authentication required');
+      throw new Error('Authentication token is required')
     }
+
+    console.log('Using token for authenticated request:', token ? 'Token present' : 'Token missing')
 
     const headers = {
       'Authorization': `Bearer ${token}`,
       ...options.headers,
-    };
+    }
+
+    // Only add Content-Type if it's not FormData
+    if (!options.body || !(options.body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json'
+    }
 
     return this.request(endpoint, { 
       ...options, 
       headers 
-    });
+    })
   }
 
-  async uploadFile(endpoint, formData) {
-    return this.authenticatedRequest(endpoint, {
-      method: 'POST',
-      body: formData,
-    });
-  }
-
-  getToken() {
-    return localStorage.getItem('token');
-  }
-
-  setToken(token) {
-    localStorage.setItem('token', token);
-  }
-
-  removeToken() {
-    localStorage.removeItem('token');
-  }
-
-  // Helper methods
-  async get(endpoint, options = {}) {
-    return this.request(endpoint, { method: 'GET', ...options });
-  }
-
-  async post(endpoint, data, options = {}) {
-    return this.request(endpoint, { 
-      method: 'POST', 
-      body: data, 
-      ...options 
-    });
-  }
-
-  async authGet(endpoint, options = {}) {
-    return this.authenticatedRequest(endpoint, { method: 'GET', ...options });
-  }
-
-  async authPost(endpoint, data, options = {}) {
-    return this.authenticatedRequest(endpoint, { 
-      method: 'POST', 
-      body: data, 
-      ...options 
-    });
+  // Special method for file uploads
+  async uploadFile(endpoint, formData, token) {
+    return this.authenticatedRequest(
+      endpoint,
+      {
+        method: 'POST',
+        body: formData,
+        // Don't set Content-Type - let the browser set it with boundary
+      },
+      token
+    )
   }
 }
 
-export const apiService = new ApiService();
+export const apiService = new ApiService()

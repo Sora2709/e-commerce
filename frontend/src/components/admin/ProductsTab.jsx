@@ -1,5 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react'
-import PropTypes from 'prop-types'
+import React, { useState } from 'react'
 import EmptyState from './EmptyState'
 import { icons } from './adminIcons'
 
@@ -17,175 +16,103 @@ const ProductsTab = ({
   const [filterCategory, setFilterCategory] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
 
-  // Memoized categories
-  const categories = useMemo(() => 
-    ['all', ...new Set(products.map(p => p.category).filter(Boolean))]
-  , [products])
+  const categories = ['all', ...new Set(products.map(p => p.category).filter(Boolean))]
 
-  // Process image URLs to ensure HTTPS
-  const processImageUrl = useCallback((url) => {
-    if (!url || typeof url !== 'string') {
-      return 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&h=100&fit=crop'
-    }
+  const filteredProducts = products
+    .filter(product => 
+      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.description.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .filter(product => filterCategory === 'all' || product.category === filterCategory)
+    .sort((a, b) => {
+      switch(sortBy) {
+        case 'newest': return new Date(b.createdAt) - new Date(a.createdAt)
+        case 'oldest': return new Date(a.createdAt) - new Date(b.createdAt)
+        case 'price-high': return b.price - a.price
+        case 'price-low': return a.price - b.price
+        case 'stock-low': return a.stock - b.stock
+        default: return 0
+      }
+    })
 
-    // Already HTTPS
-    if (url.startsWith('https://')) {
-      return url
-    }
-
-    // Convert HTTP to HTTPS
-    if (url.startsWith('http://')) {
-      return url.replace('http://', 'https://')
-    }
-
-    // Handle relative paths
-    if (url.startsWith('/uploads/')) {
-      const baseUrl = 'https://e-commerce-backend-sehq.onrender.com'
-      return `${baseUrl}${url}`
-    }
-
-    return url
-  }, [])
-
-  // Memoized filtered and sorted products
-  const filteredProducts = useMemo(() => {
-    return products
-      .filter(product => {
-        const searchLower = searchTerm.toLowerCase()
-        return (
-          product.name?.toLowerCase().includes(searchLower) ||
-          product.description?.toLowerCase().includes(searchLower) ||
-          product.category?.toLowerCase().includes(searchLower)
-        )
-      })
-      .filter(product => 
-        filterCategory === 'all' || product.category === filterCategory
-      )
-      .sort((a, b) => {
-        switch(sortBy) {
-          case 'newest': 
-            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-          case 'oldest': 
-            return new Date(a.createdAt || 0) - new Date(b.createdAt || 0)
-          case 'price-high': 
-            return (b.price || 0) - (a.price || 0)
-          case 'price-low': 
-            return (a.price || 0) - (b.price || 0)
-          case 'stock-low': 
-            return (a.stock || 0) - (b.stock || 0)
-          default: 
-            return 0
-        }
-      })
-      .map(product => ({
-        ...product,
-        processedImage: processImageUrl(product.images?.[0])
-      }))
-  }, [products, searchTerm, filterCategory, sortBy, processImageUrl])
-
-  // Stock badge styling
-  const getStockBadgeColor = useCallback((stock) => {
-    const stockValue = stock || 0
-    if (stockValue === 0) return 'bg-gradient-to-r from-red-50 to-red-100 text-red-700 border-red-200'
-    if (stockValue <= 10) return 'bg-gradient-to-r from-amber-50 to-yellow-100 text-amber-700 border-amber-200'
+  const getStockBadgeColor = (stock) => {
+    if (stock === 0) return 'bg-gradient-to-r from-red-50 to-red-100 text-red-700 border-red-200'
+    if (stock <= 10) return 'bg-gradient-to-r from-amber-50 to-yellow-100 text-amber-700 border-amber-200'
     return 'bg-gradient-to-r from-emerald-50 to-green-100 text-emerald-700 border-emerald-200'
-  }, [])
+  }
 
-  const getStockBadgeText = useCallback((stock) => {
-    const stockValue = stock || 0
-    if (stockValue === 0) return 'Out of Stock'
-    if (stockValue <= 10) return `Low Stock (${stockValue})`
-    return `In Stock (${stockValue})`
-  }, [])
+  const getStockBadgeText = (stock) => {
+    if (stock === 0) return 'Out of Stock'
+    if (stock <= 10) return `Low Stock (${stock})`
+    return `In Stock (${stock})`
+  }
 
-  // Calculate stats - memoized
-  const stats = useMemo(() => {
-    const totalProducts = products.length
-    const outOfStock = products.filter(p => (p.stock || 0) === 0).length
-    const lowStock = products.filter(p => (p.stock || 0) > 0 && (p.stock || 0) <= 10).length
-    const totalValue = products.reduce((sum, p) => sum + ((p.price || 0) * (p.stock || 0)), 0)
-    const avgPrice = totalProducts > 0 ? products.reduce((sum, p) => sum + (p.price || 0), 0) / totalProducts : 0
-
-    return {
-      totalProducts,
-      outOfStock,
-      lowStock,
-      totalValue,
-      avgPrice,
-      needAttention: totalProducts > 0 ? ((outOfStock + lowStock) / totalProducts * 100) : 0
-    }
-  }, [products])
+  // Calculate stats
+  const totalProducts = products.length
+  const outOfStock = products.filter(p => p.stock === 0).length
+  const lowStock = products.filter(p => p.stock > 0 && p.stock <= 10).length
+  const totalValue = products.reduce((sum, p) => sum + (p.price * p.stock), 0)
+  const avgPrice = totalProducts > 0 ? products.reduce((sum, p) => sum + p.price, 0) / totalProducts : 0
 
   // Stats Cards
-  const statCards = useMemo(() => [
+  const statCards = [
     {
       title: 'Total Products',
-      value: stats.totalProducts,
-      change: `${stats.needAttention.toFixed(0)}% need attention`,
-      isPositive: (stats.outOfStock + stats.lowStock) === 0,
-      icon: icons.products,
+      value: totalProducts,
+      change: `${((outOfStock + lowStock) / totalProducts * 100).toFixed(0)}% need attention`,
+      isPositive: (outOfStock + lowStock) === 0,
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+        </svg>
+      ),
       color: 'from-blue-500 to-blue-600',
       trendColor: 'text-blue-500',
       onClick: () => {}
     },
     {
       title: 'Low Stock',
-      value: stats.lowStock,
-      change: stats.totalProducts > 0 ? `${((stats.lowStock / stats.totalProducts) * 100).toFixed(0)}% of total` : '0%',
-      isPositive: stats.lowStock === 0,
-      icon: icons.alert,
+      value: lowStock,
+      change: `${((lowStock / totalProducts) * 100).toFixed(0)}% of total`,
+      isPositive: lowStock === 0,
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+      ),
       color: 'from-amber-500 to-amber-600',
       trendColor: 'text-amber-500',
       onClick: () => setSortBy('stock-low')
     },
     {
       title: 'Out of Stock',
-      value: stats.outOfStock,
-      change: stats.totalProducts > 0 ? `${((stats.outOfStock / stats.totalProducts) * 100).toFixed(0)}% of total` : '0%',
-      isPositive: stats.outOfStock === 0,
-      icon: icons.error,
+      value: outOfStock,
+      change: `${((outOfStock / totalProducts) * 100).toFixed(0)}% of total`,
+      isPositive: outOfStock === 0,
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+        </svg>
+      ),
       color: 'from-red-500 to-red-600',
       trendColor: 'text-red-500',
       onClick: () => setSortBy('stock-low')
     },
     {
       title: 'Inventory Value',
-      value: formatCurrency(stats.totalValue),
-      change: `Avg: ${formatCurrency(stats.avgPrice)}`,
-      isPositive: stats.totalValue > 0,
-      icon: icons.money,
+      value: formatCurrency(totalValue),
+      change: `Avg: ${formatCurrency(avgPrice)}`,
+      isPositive: totalValue > 0,
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      ),
       color: 'from-emerald-500 to-emerald-600',
       trendColor: 'text-emerald-500',
       onClick: () => setActiveTab('analytics')
     }
-  ], [stats, formatCurrency, setActiveTab])
-
-  // Stock overview data
-  const stockOverview = useMemo(() => [
-    {
-      status: 'in-stock',
-      count: products.filter(p => (p.stock || 0) > 10).length,
-      color: 'from-emerald-500 to-green-500',
-      label: 'In Stock'
-    },
-    {
-      status: 'low-stock',
-      count: stats.lowStock,
-      color: 'from-amber-500 to-yellow-500',
-      label: 'Low Stock'
-    },
-    {
-      status: 'out-of-stock',
-      count: stats.outOfStock,
-      color: 'from-red-500 to-pink-500',
-      label: 'Out of Stock'
-    }
-  ], [products, stats.lowStock, stats.outOfStock])
-
-  // Handle image error
-  const handleImageError = useCallback((e) => {
-    e.target.src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&h=100&fit=crop'
-  }, [])
+  ]
 
   return (
     <div className="space-y-6">
@@ -198,7 +125,7 @@ const ProductsTab = ({
           </div>
           <div className="mt-4 md:mt-0 flex items-center space-x-2">
             <div className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm">
-              {stats.totalProducts} Products
+              {totalProducts} Products
             </div>
             <div className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm flex items-center">
               <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2 animate-pulse"></div>
@@ -378,10 +305,8 @@ const ProductsTab = ({
                           <div className="relative">
                             <img
                               className="h-12 w-12 rounded-xl object-cover border border-gray-200 group-hover:scale-105 transition-transform duration-200"
-                              src={product.processedImage}
+                              src={product.images?.[0] || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&h=100&fit=crop'}
                               alt={product.name}
-                              onError={handleImageError}
-                              loading="lazy"
                             />
                             {product.stock === 0 && (
                               <div className="absolute inset-0 bg-red-500/20 rounded-xl border border-red-300"></div>
@@ -407,6 +332,11 @@ const ProductsTab = ({
                           <div className="font-bold text-gray-900 group-hover:scale-105 transition-transform duration-200 inline-block">
                             {formatCurrency(product.price)}
                           </div>
+                          {product.originalPrice && product.originalPrice > product.price && (
+                            <div className="text-xs text-gray-500 line-through">
+                              {formatCurrency(product.originalPrice)}
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -493,23 +423,31 @@ const ProductsTab = ({
         <div className="bg-gradient-to-r from-gray-50 to-white rounded-2xl p-6 border border-gray-200">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Stock Overview</h3>
           <div className="space-y-4">
-            {stockOverview.map((item) => {
-              const percentage = stats.totalProducts > 0 ? (item.count / stats.totalProducts) * 100 : 0
+            {['in-stock', 'low-stock', 'out-of-stock'].map((status) => {
+              const count = products.filter(p => 
+                status === 'in-stock' ? p.stock > 10 :
+                status === 'low-stock' ? p.stock > 0 && p.stock <= 10 :
+                p.stock === 0
+              ).length
+              const percentage = totalProducts > 0 ? (count / totalProducts) * 100 : 0
+              const color = status === 'in-stock' ? 'from-emerald-500 to-green-500' :
+                          status === 'low-stock' ? 'from-amber-500 to-yellow-500' :
+                          'from-red-500 to-pink-500'
               
               return (
-                <div key={item.status} className="space-y-2">
+                <div key={status} className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${item.color}`}></div>
-                      <span className="text-sm text-gray-600">{item.label}</span>
+                      <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${color}`}></div>
+                      <span className="text-sm text-gray-600 capitalize">{status.replace('-', ' ')}</span>
                     </div>
                     <div className="text-sm font-medium text-gray-900">
-                      {item.count} ({percentage.toFixed(0)}%)
+                      {count} ({percentage.toFixed(0)}%)
                     </div>
                   </div>
                   <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                     <div 
-                      className={`h-full bg-gradient-to-r ${item.color} rounded-full transition-all duration-500`}
+                      className={`h-full bg-gradient-to-r ${color} rounded-full transition-all duration-500`}
                       style={{ width: `${percentage}%` }}
                     ></div>
                   </div>
@@ -567,15 +505,4 @@ const ProductsTab = ({
   )
 }
 
-ProductsTab.propTypes = {
-  products: PropTypes.array.isRequired,
-  loading: PropTypes.bool,
-  onAddProduct: PropTypes.func.isRequired,
-  onEditProduct: PropTypes.func.isRequired,
-  onDeleteProduct: PropTypes.func.isRequired,
-  formatCurrency: PropTypes.func.isRequired,
-  onRefresh: PropTypes.func.isRequired,
-  setActiveTab: PropTypes.func.isRequired
-}
-
-export default React.memo(ProductsTab)
+export default ProductsTab
