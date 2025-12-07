@@ -124,7 +124,7 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
     <div className="group bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col h-full border border-gray-100 relative">
       {/* Admin Edit/Delete Overlay */}
       {isAdmin && (
-        <div className="absolute top-3 right-3 z-10 flex gap-2">
+        <div className="absolute top-3 right-3 z-10 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
           <Link
             to={`/admin/products/edit/${product._id}`}
             className="bg-blue-600 text-white p-2 rounded-full shadow-lg hover:bg-blue-700 transition-colors"
@@ -218,9 +218,6 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
                       ${formattedOriginalPrice}
                     </span>
                   </div>
-                  <span className="text-sm font-medium text-red-600">
-                    Save ${(product.price - currentPrice).toLocaleString('en-US')}
-                  </span>
                 </div>
               ) : (
                 <div>
@@ -243,35 +240,25 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
                 </div>
               )}
             </div>
+          </div>
 
-            {/* Quick view/action button */}
+          {/* ADD TO CART Button - Hidden until hover */}
+          <div className="h-0 overflow-hidden group-hover:h-auto group-hover:opacity-100 transition-all duration-300">
             <button
               onClick={handleAddToCart}
               disabled={isOutOfStock}
-              className="p-2 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
-              aria-label={isOutOfStock ? 'Out of stock' : `Quick add ${product.name} to cart`}
+              className={`w-full py-3 rounded-lg font-medium transition-all ${
+                !isOutOfStock
+                  ? 'bg-gray-900 text-white hover:bg-gray-800 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2'
+                  : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+              }`}
+              aria-label={isOutOfStock ? 'Out of stock' : `Add ${product.name} to cart`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
+              <span className="font-semibold">
+                {!isOutOfStock ? 'ADD TO CART' : 'OUT OF STOCK'}
+              </span>
             </button>
           </div>
-
-          {/* Main Action Button */}
-          <button
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className={`w-full py-3 rounded-lg font-medium transition-all ${
-              !isOutOfStock
-                ? 'bg-gray-900 text-white hover:bg-gray-800 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2'
-                : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-            }`}
-            aria-label={isOutOfStock ? 'Out of stock' : `Add ${product.name} to cart`}
-          >
-            <span className="font-semibold">
-              {!isOutOfStock ? 'ADD TO CART' : 'OUT OF STOCK'}
-            </span>
-          </button>
 
           {/* Rating for discounted products */}
           {isDiscountActive && product.averageRating > 0 && (
