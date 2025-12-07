@@ -54,6 +54,38 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
     badgeText 
   } = productInfo
 
+  // Format price with commas
+  const formattedPrice = useMemo(() => {
+    return currentPrice.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    })
+  }, [currentPrice])
+
+  // Format original price with commas
+  const formattedOriginalPrice = useMemo(() => {
+    return product.price.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    })
+  }, [product.price])
+
+  // Format category name
+  const formattedCategory = useMemo(() => {
+    if (!product.category) return ''
+    return product.category.charAt(0).toUpperCase() + product.category.slice(1)
+  }, [product.category])
+
+  // Truncate description
+  const truncatedDescription = useMemo(() => {
+    if (!product.description) return "This is the best product you can buy at this price point."
+    
+    const maxLength = 120
+    if (product.description.length <= maxLength) return product.description
+    
+    return product.description.substring(0, maxLength).trim() + "..."
+  }, [product.description])
+
   // ========== EVENT HANDLERS ==========
   
   const handleAddToCart = useCallback(async (e) => {
@@ -86,18 +118,10 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
     }
   }, [product._id, product.name, onDelete])
 
-  // Format price with commas for thousands
-  const formatPrice = (price) => {
-    return price.toLocaleString('en-US', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    })
-  }
-
   // ========== RENDER ==========
   
   return (
-    <div className="group bg-white rounded-xl overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full border border-gray-200 hover:border-gray-300 relative">
+    <div className="group bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col h-full border border-gray-100 relative">
       {/* Admin Edit/Delete Overlay */}
       {isAdmin && (
         <div className="absolute top-3 right-3 z-10 flex gap-2">
@@ -127,39 +151,30 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       )}
 
       {/* Image Container */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-gray-50 to-white p-6">
+      <div className="relative overflow-hidden bg-gray-50 p-4">
         <Link to={`/product/${product._id}`} className="block">
           <img
             src={product.images?.[0] || '/api/placeholder/400/300'}
             alt={product.name}
-            className="w-full h-48 object-contain group-hover:scale-110 transition-transform duration-500"
+            className="w-full h-48 object-contain group-hover:scale-105 transition-transform duration-500"
             onError={handleImageError}
             loading="lazy"
           />
         </Link>
 
-        {/* Stock Badge - Top Right */}
+        {/* Stock Badge */}
         {isOutOfStock && (
           <div className="absolute top-3 right-3">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-600 text-white">
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
               Out of Stock
             </span>
           </div>
         )}
 
-        {/* Featured Badge - Top Left */}
-        {product.featured && !isOutOfStock && (
+        {/* Discount Badge */}
+        {isDiscountActive && (
           <div className="absolute top-3 left-3">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white">
-              Featured
-            </span>
-          </div>
-        )}
-
-        {/* Discount Badge - Bottom Left */}
-        {isDiscountActive && !isOutOfStock && (
-          <div className="absolute bottom-3 left-3">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gradient-to-r from-red-500 to-pink-500 text-white shadow-lg">
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white">
               {discountPercentage}% OFF
             </span>
           </div>
@@ -167,82 +182,111 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       </div>
 
       {/* Product Info */}
-      <div className="p-6 flex flex-col flex-grow">
+      <div className="p-5 flex flex-col flex-grow">
+        {/* Category */}
+        {formattedCategory && (
+          <div className="mb-1">
+            <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+              {formattedCategory}
+            </span>
+          </div>
+        )}
+
         {/* Product Name */}
-        <Link to={`/product/${product._id}`} className="mb-3">
+        <Link to={`/product/${product._id}`} className="mb-2">
           <h3 className="text-xl font-bold text-gray-900 hover:text-blue-600 transition-colors line-clamp-1">
             {product.name}
           </h3>
         </Link>
 
         {/* Description */}
-        <p className="text-gray-600 text-sm mb-4 line-clamp-2 flex-grow">
-          {product.description || "This is the best product you can buy at this price point. It stands not only for quality but also for exceptional value."}
+        <p className="text-gray-600 text-sm mb-4 line-clamp-3 flex-grow">
+          {truncatedDescription}
         </p>
 
         {/* Price Section */}
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            {isDiscountActive ? (
-              <div className="space-y-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-gray-900">
-                    ${formatPrice(currentPrice)}
-                  </span>
-                  <span className="text-lg text-gray-400 line-through">
-                    ${formatPrice(product.price)}
+        <div className="mt-auto">
+          <div className="flex items-end justify-between mb-4">
+            <div>
+              {isDiscountActive ? (
+                <div className="space-y-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl font-bold text-gray-900">
+                      ${formattedPrice}
+                    </span>
+                    <span className="text-base text-gray-500 line-through">
+                      ${formattedOriginalPrice}
+                    </span>
+                  </div>
+                  <span className="text-sm font-medium text-red-600">
+                    Save ${(product.price - currentPrice).toLocaleString('en-US')}
                   </span>
                 </div>
-                <span className="text-sm text-red-600 font-medium">
-                  Save {discountPercentage}%
-                </span>
-              </div>
-            ) : (
-              <span className="text-2xl font-bold text-gray-900">
-                ${formatPrice(product.price)}
-              </span>
-            )}
+              ) : (
+                <div>
+                  <span className="text-2xl font-bold text-gray-900">
+                    ${formattedPrice}
+                  </span>
+                  {product.averageRating > 0 && (
+                    <div className="flex items-center space-x-1 mt-1">
+                      <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                      <span className="text-sm text-gray-700">
+                        {product.averageRating?.toFixed(1) || '0.0'}
+                      </span>
+                      <span className="text-xs text-gray-500">
+                        ({product.numReviews || 0})
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Quick view/action button */}
+            <button
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              className="p-2 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+              aria-label={isOutOfStock ? 'Out of stock' : `Quick add ${product.name} to cart`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+            </button>
           </div>
 
-          {/* Rating */}
-          {product.averageRating > 0 && (
-            <div className="flex items-center space-x-1 bg-gray-50 px-3 py-1.5 rounded-lg">
-              <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
-              <span className="text-sm font-medium text-gray-900">
-                {product.averageRating?.toFixed(1) || '0.0'}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Action Button */}
-        <div className="mt-auto">
+          {/* Main Action Button */}
           <button
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`w-full py-3 px-4 rounded-lg font-semibold transition-all flex items-center justify-center space-x-2 ${
+            className={`w-full py-3 rounded-lg font-medium transition-all ${
               !isOutOfStock
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
+                ? 'bg-gray-900 text-white hover:bg-gray-800 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2'
                 : 'bg-gray-200 text-gray-500 cursor-not-allowed'
             }`}
             aria-label={isOutOfStock ? 'Out of stock' : `Add ${product.name} to cart`}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <span>
-              {!isOutOfStock ? 'Add to Cart' : 'Out of Stock'}
+            <span className="font-semibold">
+              {!isOutOfStock ? 'ADD TO CART' : 'OUT OF STOCK'}
             </span>
           </button>
 
-          {/* Additional info for discounted products */}
-          {isDiscountActive && product.numReviews > 0 && (
+          {/* Rating for discounted products */}
+          {isDiscountActive && product.averageRating > 0 && (
             <div className="mt-3 flex items-center justify-center">
-              <span className="text-xs text-gray-500">
-                ({product.numReviews} reviews)
-              </span>
+              <div className="flex items-center space-x-1">
+                <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span className="text-sm font-medium text-gray-900">
+                  {product.averageRating?.toFixed(1) || '0.0'}
+                </span>
+                <span className="text-xs text-gray-500 ml-1">
+                  ({product.numReviews || 0} reviews)
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -251,7 +295,7 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
   )
 }
 
-// PropTypes
+// PropTypes remain the same
 ProductCard.propTypes = {
   product: PropTypes.shape({
     _id: PropTypes.string.isRequired,
@@ -270,7 +314,6 @@ ProductCard.propTypes = {
       startDate: PropTypes.string,
       endDate: PropTypes.string
     }),
-    // Virtual fields from server
     currentPrice: PropTypes.number,
     isDiscountActive: PropTypes.bool,
     discountPercentage: PropTypes.number,
