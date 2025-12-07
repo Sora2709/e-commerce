@@ -140,10 +140,10 @@ const ProductDetail = () => {
     navigate('/cart')
   }
 
-  // Skincare Icons
+  // Simple Icons
   const icons = {
     star: (
-      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
       </svg>
     ),
@@ -154,7 +154,8 @@ const ProductDetail = () => {
     ),
     truck: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        <path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
       </svg>
     ),
     shield: (
@@ -162,24 +163,24 @@ const ProductDetail = () => {
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
       </svg>
     ),
-    cart: (
+    arrowRight: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
       </svg>
     ),
-    heart: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+    plus: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
       </svg>
     ),
-    vitamin: (
+    minus: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
+      </svg>
+    ),
+    warning: (
       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
-      </svg>
-    ),
-    droplet: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M5.293 9.707a1 1 0 010-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 7.414V15a1 1 0 11-2 0V7.414L6.707 9.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
+        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
       </svg>
     )
   }
@@ -188,11 +189,7 @@ const ProductDetail = () => {
     return (
       <div className="min-h-screen bg-white">
         <div className="flex justify-center items-center h-96">
-          <div className="animate-pulse space-y-4">
-            <div className="h-64 w-64 bg-gray-200 rounded-lg"></div>
-            <div className="h-4 w-48 bg-gray-200 rounded"></div>
-            <div className="h-4 w-32 bg-gray-200 rounded"></div>
-          </div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
         </div>
       </div>
     )
@@ -201,11 +198,11 @@ const ProductDetail = () => {
   if (!product) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center px-4">
-        <div className="text-center p-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Product Not Found</h2>
+        <div className="text-center">
+          <h2 className="text-2xl font-light text-gray-800 mb-4">Product Not Found</h2>
           <button
             onClick={() => navigate('/products')}
-            className="bg-pink-500 text-white px-6 py-3 rounded-lg hover:bg-pink-600 transition-colors"
+            className="text-blue-600 hover:text-blue-800 transition-colors"
           >
             Back to Products
           </button>
@@ -216,175 +213,240 @@ const ProductDetail = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Simple Back Button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-8 text-gray-600 hover:text-gray-900 transition-colors flex items-center"
-        >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          Back
-        </button>
+      {/* Simple Header */}
+      <div className="border-b">
+        <div className="container mx-auto px-4 py-4">
+          <button
+            onClick={() => navigate(-1)}
+            className="text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            ← Back
+          </button>
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Left Column - Product Image */}
-          <div>
-            <div className="mb-6">
-              <img
-                src={product.images?.[selectedImage] || '/api/placeholder/600/600'}
-                alt={product.name}
-                className="w-full h-96 object-contain rounded-xl"
-                onError={(e) => {
-                  e.target.src = '/api/placeholder/600/600'
-                }}
-              />
-            </div>
-            
-            {product.images && product.images.length > 1 && (
-              <div className="flex space-x-2 overflow-x-auto">
-                {product.images.map((image, index) => (
-                  <button
-                    key={index}
-                    onClick={() => setSelectedImage(index)}
-                    className={`flex-shrink-0 w-20 h-20 border rounded-lg overflow-hidden transition-all ${
-                      selectedImage === index 
-                        ? 'border-pink-500 ring-2 ring-pink-200' 
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <img
-                      src={image}
-                      alt={`${product.name} ${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            {/* Left Column - Product Image */}
+            <div>
+              <div className="mb-6">
+                <div className="bg-gray-50 rounded-2xl p-8">
+                  <img
+                    src={product.images?.[selectedImage] || '/api/placeholder/600/600'}
+                    alt={product.name}
+                    className="w-full h-96 object-contain"
+                    onError={(e) => {
+                      e.target.src = '/api/placeholder/600/600'
+                    }}
+                  />
+                </div>
+                
+                {product.images && product.images.length > 1 && (
+                  <div className="flex space-x-3 mt-6">
+                    {product.images.map((image, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setSelectedImage(index)}
+                        className={`w-20 h-20 border-2 rounded-xl overflow-hidden transition-all ${
+                          selectedImage === index 
+                            ? 'border-blue-500' 
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <img
+                          src={image}
+                          alt={`${product.name} ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Right Column - Product Details */}
-          <div>
-            {/* Product Title */}
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">{product.name}</h1>
-            
-            {/* Rating */}
-            <div className="flex items-center mb-6">
-              <div className="flex items-center mr-4">
+              {/* Features Section */}
+              <div className="mt-12">
+                <h3 className="text-2xl font-light text-gray-900 mb-6">Product Features</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-center p-4 bg-blue-50 rounded-xl">
+                    <div className="text-blue-600 mr-3">
+                      {icons.shield}
+                    </div>
+                    <div>
+                      <div className="font-medium text-gray-900">Dermatologist Approved</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center p-4 bg-green-50 rounded-xl">
+                    <div className="text-green-600 mr-3">
+                      {icons.truck}
+                    </div>
+                    <div>
+                      <div className="font-medium text-gray-900">Free Shipping</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column - Product Info */}
+            <div>
+              {/* Product Name */}
+              <h1 className="text-4xl font-light text-gray-900 mb-4">{product.name}</h1>
+              
+              {/* Rating */}
+              <div className="flex items-center mb-6">
                 <div className="flex">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <span key={star} className="text-yellow-400">
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} className="text-yellow-400">
                       {icons.star}
-                    </span>
+                    </div>
                   ))}
                 </div>
-                <span className="ml-2 font-medium">4.5</span>
+                <span className="ml-2 text-gray-700">4.5</span>
+                <span className="ml-2 text-gray-500">(based on 453 reviews)</span>
               </div>
-              <span className="text-gray-500">(based on 453 reviews)</span>
-            </div>
-            
-            {/* Description */}
-            <p className="text-gray-700 text-lg mb-8 leading-relaxed">
-              {product.description || "Our serum is infused with potent ingredients that hydrate, brighten, and even out your skin tone for a radiant glow."}
-            </p>
-            
-            {/* Price Section */}
-            <div className="mb-8">
-              <div className="text-4xl font-bold text-gray-900 mb-2">
-                ${currentPrice.toFixed(2)}<span className="text-lg text-gray-500 font-normal">/bottle</span>
+
+              {/* Description */}
+              <div className="mb-8">
+                <p className="text-lg text-gray-700 leading-relaxed">
+                  {product.description || "Our serum is infused with potent ingredients that hydrate, brighten, and even out your skin tone for a radiant glow."}
+                </p>
               </div>
-              <p className="text-gray-600">For vitally healthier skin</p>
-            </div>
-            
-            {/* How to Use Section */}
-            <div className="mb-8">
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">HOW TO USE</h3>
-              <ul className="space-y-3">
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3 mt-1">{icons.check}</span>
-                  <span className="text-gray-700">Cleanse face and tone</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3 mt-1">{icons.check}</span>
-                  <span className="text-gray-700">Apply to face and neck</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3 mt-1">{icons.check}</span>
-                  <span className="text-gray-700">Use morning & night</span>
-                </li>
-              </ul>
-            </div>
-            
-            {/* Quantity and Add to Cart */}
-            <div className="mb-8">
-              <div className="flex items-center space-x-4 mb-6">
-                <div className="flex items-center border border-gray-300 rounded-lg">
+
+              {/* Price */}
+              <div className="mb-8">
+                <div className="text-3xl font-normal text-gray-900 mb-2">
+                  ${currentPrice.toFixed(2)}
+                  {product.unit && <span className="text-lg text-gray-600">/{product.unit}</span>}
+                </div>
+                {product.unit && (
+                  <div className="text-gray-600 italic">For vitally healthier skin</div>
+                )}
+              </div>
+
+              {/* Divider */}
+              <hr className="my-8" />
+
+              {/* Key Benefits */}
+              <div className="mb-8">
+                <h3 className="text-xl font-medium text-gray-900 mb-4">Key Benefits</h3>
+                <ul className="space-y-3">
+                  <li className="flex items-start">
+                    <div className="text-green-600 mr-3 mt-1">
+                      {icons.check}
+                    </div>
+                    <span className="text-gray-700">Weak Distance and Before</span>
+                  </li>
+                  <li className="flex items-start">
+                    <div className="text-green-600 mr-3 mt-1">
+                      {icons.check}
+                    </div>
+                    <span className="text-gray-700">Remove it Responsible</span>
+                  </li>
+                  <li className="flex items-start">
+                    <div className="text-green-600 mr-3 mt-1">
+                      {icons.check}
+                    </div>
+                    <span className="text-gray-700">Apply the most important</span>
+                  </li>
+                  <li className="flex items-start">
+                    <div className="text-green-600 mr-3 mt-1">
+                      {icons.check}
+                    </div>
+                    <span className="text-gray-700">Be up & down</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Quantity Selector */}
+              <div className="mb-8">
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Quantity
+                </label>
+                <div className="flex items-center">
                   <button
                     onClick={handleQuantityDecrement}
                     disabled={product.stock === 0 || quantity <= 1}
-                    className="px-4 py-3 text-gray-600 hover:text-gray-900 disabled:text-gray-400 disabled:cursor-not-allowed"
+                    className={`w-10 h-10 flex items-center justify-center border border-r-0 rounded-l-lg transition-colors ${
+                      product.stock === 0 || quantity <= 1
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
                   >
-                    -
+                    {icons.minus}
                   </button>
-                  <span className="px-4 py-3 font-medium">{quantity}</span>
+                  
+                  <input
+                    type="text"
+                    value={quantity}
+                    onChange={handleQuantityInputChange}
+                    onBlur={handleQuantityBlur}
+                    disabled={product.stock === 0}
+                    className="w-16 h-10 text-center border-y border-gray-300 text-gray-900 font-medium focus:outline-none"
+                  />
+                  
                   <button
                     onClick={handleQuantityIncrement}
                     disabled={product.stock === 0 || quantity >= Math.min(product.stock, 99)}
-                    className="px-4 py-3 text-gray-600 hover:text-gray-900 disabled:text-gray-400 disabled:cursor-not-allowed"
+                    className={`w-10 h-10 flex items-center justify-center border border-l-0 rounded-r-lg transition-colors ${
+                      product.stock === 0 || quantity >= Math.min(product.stock, 99)
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
                   >
-                    +
+                    {icons.plus}
                   </button>
                 </div>
-                <div>
-                  {product.stock > 0 && product.stock <= 10 && (
-                    <p className="text-amber-600 text-sm">Only {product.stock} left in stock</p>
-                  )}
+              </div>
+
+              {/* Add to Cart Button */}
+              <div className="mb-8">
+                <button
+                  onClick={handleAddToCart}
+                  disabled={product.stock === 0}
+                  className={`w-full py-4 text-lg font-medium rounded-xl transition-colors ${
+                    product.stock > 0
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
+                </button>
+              </div>
+
+              {/* Product Highlights */}
+              <div className="bg-gray-50 rounded-2xl p-6 mb-8">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Product Highlights</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+                    <span className="text-gray-700">Powered by Vitamin C & Hyaluronic Acid</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                    <span className="text-gray-700">No Harsh Chemicals</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 bg-purple-500 rounded-full mr-3"></div>
+                    <span className="text-gray-700">Free shipping</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 bg-yellow-500 rounded-full mr-3"></div>
+                    <span className="text-gray-700">Dermatologist Approved</span>
+                  </div>
                 </div>
               </div>
-              
-              <button
-                onClick={handleAddToCart}
-                disabled={product.stock === 0}
-                className={`w-full py-4 px-6 rounded-lg font-semibold transition-all flex items-center justify-center space-x-2 ${
-                  product.stock > 0
-                    ? 'bg-pink-500 text-white hover:bg-pink-600 hover:shadow-lg'
-                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                }`}
-              >
-                <span className="font-bold">Shop Now</span>
-              </button>
-            </div>
-            
-            {/* Features */}
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              <div className="flex items-center space-x-2">
-                <span className="text-blue-500">{icons.vitamin}</span>
-                <span className="text-sm">Powered by Vitamin C & Hyaluronic Acid</span>
+
+              {/* Final CTA */}
+              <div className="text-center">
+                <h3 className="text-xl font-light text-gray-900 mb-3">
+                  Is {product.name} Right for You?
+                </h3>
+                <button className="text-blue-600 hover:text-blue-800 font-medium transition-colors">
+                  Find Out →
+                </button>
               </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-green-500">{icons.shield}</span>
-                <span className="text-sm">No Harsh Chemicals</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-purple-500">{icons.truck}</span>
-                <span className="text-sm">Free shipping</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="text-amber-500">{icons.droplet}</span>
-                <span className="text-sm">Dermatologist Approved</span>
-              </div>
-            </div>
-            
-            {/* Final CTA */}
-            <div className="border-t pt-8">
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                Is {product.name} Right for You?
-              </h3>
-              <button className="text-pink-500 font-semibold hover:text-pink-600 transition-colors">
-                Find Out →
-              </button>
             </div>
           </div>
         </div>
