@@ -32,22 +32,33 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
 
   // Product information from server virtuals
   const productInfo = useMemo(() => ({
+    // Use virtual fields from server
     currentPrice: product.currentPrice || product.price,
     isDiscountActive: product.isDiscountActive || false,
     discountPercentage: product.discountPercentage || 0,
+    // Use stock info
     isOutOfStock: stockInfo.isOutOfStock,
     isLowStock: stockInfo.isLowStock,
     badgeColor: stockInfo.badgeColor,
     badgeText: stockInfo.badgeText
   }), [product, stockInfo])
 
+  // Extract values
   const { 
     currentPrice, 
     isDiscountActive, 
     discountPercentage,
     isOutOfStock,
+    isLowStock,
+    badgeColor,
     badgeText 
   } = productInfo
+
+  // Format category name
+  const formattedCategory = useMemo(() => {
+    if (!product.category) return 'Uncategorized'
+    return product.category.charAt(0).toUpperCase() + product.category.slice(1)
+  }, [product.category])
 
   // ========== EVENT HANDLERS ==========
   
@@ -84,13 +95,13 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
   // ========== RENDER ==========
   
   return (
-    <div className="group bg-white rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300 flex flex-col h-full border border-gray-200">
+    <div className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full border border-gray-200 relative">
       {/* Admin Edit/Delete Overlay */}
       {isAdmin && (
         <div className="absolute top-3 right-3 z-10 flex gap-2">
           <Link
             to={`/admin/products/edit/${product._id}`}
-            className="bg-blue-600 text-white p-2 rounded-full shadow hover:bg-blue-700 transition-colors"
+            className="bg-blue-600 text-white p-2 rounded-full shadow-lg hover:bg-blue-700 transition-colors"
             title="Edit Product"
             aria-label={`Edit ${product.name}`}
           >
@@ -101,7 +112,7 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
           {showDelete && onDelete && (
             <button
               onClick={handleDelete}
-              className="bg-red-600 text-white p-2 rounded-full shadow hover:bg-red-700 transition-colors"
+              className="bg-red-600 text-white p-2 rounded-full shadow-lg hover:bg-red-700 transition-colors"
               title="Delete Product"
               aria-label={`Delete ${product.name}`}
             >
@@ -113,91 +124,122 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
         </div>
       )}
 
-      {/* Image Container */}
-      <div className="relative overflow-hidden bg-gray-100">
-        <Link to={`/product/${product._id}`} className="block aspect-square">
+      {/* Image Container - Simplified */}
+      <div className="relative overflow-hidden bg-gray-50">
+        <Link to={`/product/${product._id}`} className="block">
           <img
-            src={product.images?.[0] || '/api/placeholder/400/400'}
+            src={product.images?.[0] || '/api/placeholder/400/300'}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500"
             onError={handleImageError}
             loading="lazy"
           />
         </Link>
 
-        {/* Discount Badge */}
-        {isDiscountActive && (
+        {/* Stock Badge - Simple placement */}
+        {isOutOfStock && (
           <div className="absolute top-3 right-3">
-            <span className="bg-red-500 text-white px-2 py-1 rounded text-xs font-bold shadow">
-              -{discountPercentage}%
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 shadow-sm">
+              Out of Stock
             </span>
           </div>
         )}
-
-        {/* Stock Badge - Positioned at bottom left like in the image */}
-        <div className="absolute bottom-3 left-3">
-          <span className="bg-white bg-opacity-90 px-2 py-1 rounded text-xs font-medium text-gray-700 shadow-sm">
-            {badgeText}
-          </span>
-        </div>
       </div>
 
-      {/* Product Info */}
-      <div className="p-4 flex flex-col flex-grow">
-        {/* Product Name - Centered like in the image */}
-        <div className="text-center mb-3">
-          <Link to={`/product/${product._id}`} className="inline-block">
-            <h3 className="text-lg font-medium text-gray-800 hover:text-blue-600 transition-colors">
-              {product.name}
-            </h3>
-          </Link>
+      {/* Product Info - Centered and simplified */}
+      <div className="p-5 flex flex-col flex-grow items-center text-center">
+        {/* Product Name - Centered */}
+        <Link to={`/product/${product._id}`} className="w-full mb-3">
+          <h3 className="text-xl font-semibold text-gray-900 hover:text-blue-600 transition-colors line-clamp-2">
+            {product.name}
+          </h3>
+        </Link>
+
+        {/* Category - Simple badge */}
+        <div className="mb-3">
+          <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+            {formattedCategory}
+          </span>
         </div>
 
-        {/* Price Section - Centered */}
-        <div className="text-center mb-4">
+        {/* Price Section - Clean and centered */}
+        <div className="mb-4">
           {isDiscountActive ? (
-            <div className="space-y-1">
-              <div className="text-gray-500 text-sm line-through">
-                ${product.price.toFixed(2)}
+            <div className="flex flex-col items-center gap-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold text-gray-900">
+                  ${currentPrice.toFixed(2)}
+                </span>
+                <span className="text-base text-gray-400 line-through">
+                  ${product.price.toFixed(2)}
+                </span>
               </div>
-              <div className="text-xl font-bold text-gray-900">
-                ${currentPrice.toFixed(2)}
-              </div>
+              <span className="text-xs font-medium text-red-600">
+                Save {discountPercentage}%
+              </span>
             </div>
           ) : (
-            <div className="text-xl font-bold text-gray-900">
-              ${product.price.toFixed(2)}
+            <div className="flex flex-col items-center">
+              <span className="text-2xl font-bold text-gray-900">
+                ${product.price.toFixed(2)}
+              </span>
+              {product.averageRating > 0 && (
+                <div className="flex items-center space-x-1 mt-1">
+                  <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                  <span className="text-sm text-gray-600">
+                    {product.averageRating?.toFixed(1) || '0.0'}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* Action Button - Matches the image design */}
-        <div className="mt-auto">
+        {/* Action Button - Prominent like in image */}
+        <div className="mt-2 w-full">
           <button
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`w-full py-2 px-4 rounded font-medium transition-all flex items-center justify-center space-x-2 ${
+            className={`w-full py-3 px-4 rounded-lg font-semibold transition-all flex items-center justify-center space-x-2 ${
               !isOutOfStock
-                ? 'bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1'
+                ? 'bg-black text-white hover:bg-gray-800 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gray-800 focus:ring-offset-2'
                 : 'bg-gray-200 text-gray-500 cursor-not-allowed'
             }`}
             aria-label={isOutOfStock ? 'Out of stock' : `Add ${product.name} to cart`}
           >
-            {!isOutOfStock ? (
-              <>
-                <span className="font-medium">ADD TO CART</span>
-              </>
-            ) : (
-              <span className="font-medium">Out of Stock</span>
-            )}
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span className="font-semibold tracking-wide">
+              {!isOutOfStock ? 'ADD TO CART' : 'OUT OF STOCK'}
+            </span>
           </button>
         </div>
+
+        {/* Rating for discounted products */}
+        {isDiscountActive && product.averageRating > 0 && (
+          <div className="mt-3">
+            <div className="flex items-center space-x-1">
+              <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <span className="text-sm text-gray-700">
+                {product.averageRating?.toFixed(1) || '0.0'}
+              </span>
+              <span className="text-xs text-gray-500 ml-1">
+                ({product.numReviews || 0} reviews)
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
-// PropTypes (unchanged from your original)
+// PropTypes remain the same
 ProductCard.propTypes = {
   product: PropTypes.shape({
     _id: PropTypes.string.isRequired,
