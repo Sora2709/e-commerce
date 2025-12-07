@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from 'react'
+import React, { useMemo, useCallback, useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
@@ -6,6 +6,49 @@ import toast from 'react-hot-toast'
 
 const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false }) => {
   const { addToCart } = useCart()
+  const [imageSrc, setImageSrc] = useState('')
+
+  // ========== IMAGE URL HANDLING ==========
+  
+  useEffect(() => {
+    const processImageUrl = (url) => {
+      if (!url || typeof url !== 'string') {
+        return '/images/default-product.jpg'
+      }
+
+      // If it's already a full HTTPS URL, use it
+      if (url.startsWith('https://')) {
+        return url
+      }
+
+      // Convert HTTP to HTTPS
+      if (url.startsWith('http://')) {
+        return url.replace('http://', 'https://')
+      }
+
+      // Handle relative paths
+      if (url.startsWith('/uploads/')) {
+        const baseUrl = import.meta.env.VITE_API_URL || 'https://e-commerce-backend-sehq.onrender.com'
+        return `${baseUrl}${url}`
+      }
+
+      // If it's just a filename, construct full URL
+      if (!url.includes('/')) {
+        const uploadsUrl = import.meta.env.VITE_UPLOADS_URL || 'https://e-commerce-backend-sehq.onrender.com/uploads'
+        return `${uploadsUrl}/${url}`
+      }
+
+      return url
+    }
+
+    const mainImage = product.images?.[0]
+    setImageSrc(processImageUrl(mainImage))
+  }, [product.images])
+
+  const handleImageError = useCallback((e) => {
+    e.target.src = '/images/default-product.jpg'
+    setImageSrc('/images/default-product.jpg')
+  }, [])
 
   // ========== MEMOIZED VALUES ==========
   
@@ -31,17 +74,33 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
   }, [product.stock])
 
   // Product information from server virtuals
-  const productInfo = useMemo(() => ({
-    // Use virtual fields from server
-    currentPrice: product.currentPrice || product.price,
-    isDiscountActive: product.isDiscountActive || false,
-    discountPercentage: product.discountPercentage || 0,
-    // Use stock info
-    isOutOfStock: stockInfo.isOutOfStock,
-    isLowStock: stockInfo.isLowStock,
-    badgeColor: stockInfo.badgeColor,
-    badgeText: stockInfo.badgeText
-  }), [product, stockInfo])
+  const productInfo = useMemo(() => {
+    // Calculate discount if active
+    const isDiscountActive = product.discount?.active || false
+    let discountPercentage = 0
+    let currentPrice = product.price
+    
+    if (isDiscountActive && product.discount?.value > 0) {
+      discountPercentage = product.discount.type === 'percentage' 
+        ? product.discount.value 
+        : Math.round((product.discount.value / product.price) * 100)
+      
+      currentPrice = product.discount.type === 'percentage'
+        ? product.price - (product.price * product.discount.value / 100)
+        : product.price - product.discount.value
+    }
+
+    return {
+      currentPrice: currentPrice > 0 ? currentPrice : product.price,
+      isDiscountActive,
+      discountPercentage,
+      // Use stock info
+      isOutOfStock: stockInfo.isOutOfStock,
+      isLowStock: stockInfo.isLowStock,
+      badgeColor: stockInfo.badgeColor,
+      badgeText: stockInfo.badgeText
+    }
+  }, [product, stockInfo])
 
   // Extract values
   const { 
@@ -62,7 +121,7 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
 
   // ========== EVENT HANDLERS ==========
   
-  const handleAddToCart = useCallback(async (e) => {
+  const handleAddToCart = useCallback((e) => {
     e.preventDefault()
     e.stopPropagation()
     
@@ -78,10 +137,6 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       toast.error('Failed to add product to cart')
     }
   }, [isOutOfStock, addToCart, product])
-
-  const handleImageError = useCallback((e) => {
-    e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjNmNGY2Ii8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5Y2EwYTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5Qcm9kdWN0IEltYWdlPC90ZXh0Pjwvc3ZnPg=='
-  }, [])
 
   const handleDelete = useCallback((e) => {
     e.preventDefault()
@@ -128,7 +183,7 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
       <div className="relative overflow-hidden bg-gray-50">
         <Link to={`/product/${product._id}`} className="block">
           <img
-            src={product.images?.[0] || '/api/placeholder/400/300'}
+            src={imageSrc}
             alt={product.name}
             className="w-full h-56 object-cover group-hover:scale-110 transition-transform duration-500"
             onError={handleImageError}
@@ -148,8 +203,8 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
             </div>
           )}
 
-          {/* Discount Badge - Using isDiscountActive from server */}
-          {isDiscountActive && (
+          {/* Discount Badge */}
+          {isDiscountActive && discountPercentage > 0 && (
             <div className="bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg flex items-center space-x-1.5">
               <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clipRule="evenodd" />
@@ -193,9 +248,9 @@ const ProductCard = ({ product, onDelete, showDelete = false, isAdmin = false })
           {product.description}
         </p>
 
-        {/* Price Section - Using isDiscountActive from server */}
+        {/* Price Section */}
         <div className="mb-5">
-          {isDiscountActive ? (
+          {isDiscountActive && discountPercentage > 0 ? (
             <div className="space-y-2">
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-gray-900">
@@ -284,17 +339,12 @@ ProductCard.propTypes = {
     averageRating: PropTypes.number,
     numReviews: PropTypes.number,
     discount: PropTypes.shape({
+      active: PropTypes.bool,
       type: PropTypes.oneOf(['percentage', 'fixed']),
       value: PropTypes.number,
       startDate: PropTypes.string,
       endDate: PropTypes.string
-    }),
-    // Virtual fields from server
-    currentPrice: PropTypes.number,
-    isDiscountActive: PropTypes.bool,
-    discountPercentage: PropTypes.number,
-    stockStatus: PropTypes.string,
-    secureImages: PropTypes.arrayOf(PropTypes.string)
+    })
   }).isRequired,
   onDelete: PropTypes.func,
   showDelete: PropTypes.bool,
