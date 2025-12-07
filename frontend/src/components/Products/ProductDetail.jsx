@@ -139,11 +139,6 @@ const ProductDetail = () => {
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
       </svg>
-    ),
-    heart: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-      </svg>
     )
   }
 
@@ -241,7 +236,7 @@ const ProductDetail = () => {
                 </span>
               </div>
 
-              {/* 3. Price Display - Improved to match design */}
+              {/* 3. Price Display */}
               <div className="mb-6">
                 <div className="flex items-baseline gap-3">
                   <span className="text-3xl font-bold text-gray-900">
@@ -268,7 +263,7 @@ const ProductDetail = () => {
                 )}
               </div>
 
-              {/* 4. Stock Status - More prominent */}
+              {/* 4. Stock Status */}
               <div className="mb-6">
                 <div className={`inline-flex items-center px-3 py-2 rounded-md text-sm font-medium ${
                   product.stock > 10
@@ -362,15 +357,7 @@ const ProductDetail = () => {
                 </button>
               </div>
 
-              {/* 8. Wishlist Button */}
-              <div className="mb-8">
-                <button className="flex items-center space-x-2 text-gray-600 hover:text-red-600 transition-colors">
-                  {icons.heart}
-                  <span>Add to Wishlist</span>
-                </button>
-              </div>
-
-              {/* 9. Product Specifications */}
+              {/* 8. Product Specifications */}
               {product.specifications && Object.keys(product.specifications).length > 0 && (
                 <div className="border-t pt-8">
                   <h3 className="text-xl font-semibold text-gray-900 mb-6">Specifications</h3>
@@ -385,7 +372,7 @@ const ProductDetail = () => {
                 </div>
               )}
 
-              {/* 10. Product Details */}
+              {/* 9. Product Details */}
               <div className="border-t pt-8">
                 <h3 className="text-xl font-semibold text-gray-900 mb-4">Product Details</h3>
                 <div className="space-y-3">
