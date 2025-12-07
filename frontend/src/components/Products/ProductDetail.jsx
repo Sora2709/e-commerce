@@ -51,6 +51,9 @@ const ProductDetail = () => {
 
   const currentPrice = calculateCurrentPrice()
   const hasActiveDiscount = currentPrice < product?.price
+  const discountPercentage = hasActiveDiscount 
+    ? Math.round((1 - currentPrice / product.price) * 100)
+    : 0
 
   const handleQuantityIncrement = () => {
     if (product?.stock === 0) return
@@ -144,90 +147,110 @@ const ProductDetail = () => {
                 </div>
 
                 {/* Product Description */}
-                <div className="pt-4 border-t">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Description</h3>
                   <p className="text-gray-700 leading-relaxed whitespace-pre-line">
                     {product.description || 'No description available.'}
                   </p>
                 </div>
 
-                {/* Quantity & Stock */}
-                <div className="pt-4 border-t">
-                  <div className="grid grid-cols-2 gap-8">
-                    {/* Quantity */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Quantity
-                      </label>
-                      <div className="flex items-center">
-                        <button
-                          onClick={handleQuantityDecrement}
-                          disabled={product.stock === 0 || quantity <= 1}
-                          className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded-l ${
-                            product.stock === 0 || quantity <= 1
-                              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                              : 'bg-white text-gray-700 hover:bg-gray-50'
-                          }`}
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
-                          </svg>
-                        </button>
-                        
-                        <div className="w-16 h-10 flex items-center justify-center border-y border-gray-300 text-gray-900 font-medium">
-                          {quantity}
-                        </div>
-                        
-                        <button
-                          onClick={handleQuantityIncrement}
-                          disabled={product.stock === 0 || quantity >= product.stock}
-                          className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded-r ${
-                            product.stock === 0 || quantity >= product.stock
-                              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                              : 'bg-white text-gray-700 hover:bg-gray-50'
-                          }`}
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                          </svg>
-                        </button>
+                {/* Quantity and Stock Section */}
+                <div className="grid grid-cols-2 gap-8">
+                  {/* Quantity */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Quantity
+                    </label>
+                    <div className="flex items-center">
+                      <button
+                        onClick={handleQuantityDecrement}
+                        disabled={product.stock === 0 || quantity <= 1}
+                        className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded-l ${
+                          product.stock === 0 || quantity <= 1
+                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                            : 'bg-white text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
+                        </svg>
+                      </button>
+                      
+                      <div className="w-12 h-10 flex items-center justify-center border-y border-gray-300 text-gray-900 font-medium">
+                        {quantity}
                       </div>
+                      
+                      <button
+                        onClick={handleQuantityIncrement}
+                        disabled={product.stock === 0 || quantity >= product.stock}
+                        className={`w-10 h-10 flex items-center justify-center border border-gray-300 rounded-r ${
+                          product.stock === 0 || quantity >= product.stock
+                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                            : 'bg-white text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                      </button>
                     </div>
+                  </div>
 
-                    {/* Stock */}
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Stock
-                      </label>
-                      <div className={`inline-flex items-center px-3 py-1.5 rounded text-sm font-medium ${
-                        product.stock > 0
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {product.stock > 0 ? `${product.stock} available` : 'Out of Stock'}
-                      </div>
+                  {/* Stock */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Stock
+                    </label>
+                    <div className={`inline-flex items-center px-3 py-1.5 rounded text-sm font-medium ${
+                      product.stock > 0
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {product.stock > 0 ? `${product.stock} available` : 'Out of Stock'}
                     </div>
                   </div>
                 </div>
 
-                {/* Price */}
-                <div className="pt-4 border-t">
-                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                {/* Price Section - Show both prices */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Price
                   </label>
                   <div className="flex items-baseline gap-4">
+                    {/* Current Price (Discount Price) */}
                     <span className="text-3xl font-bold text-gray-900">
                       ${currentPrice.toFixed(2)}
                     </span>
-                    {hasActiveDiscount && (
-                      <span className="text-xl text-gray-400 line-through">
+                    
+                    {/* Original Price (with line-through if discount) */}
+                    {hasActiveDiscount ? (
+                      <>
+                        <span className="text-xl text-gray-400 line-through">
+                          ${product.price.toFixed(2)}
+                        </span>
+                        <span className="bg-red-100 text-red-700 text-sm font-semibold px-2 py-1 rounded">
+                          Save {discountPercentage}%
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xl text-gray-900">
                         ${product.price.toFixed(2)}
                       </span>
                     )}
                   </div>
+                  
+                  {/* Discount Info */}
+                  {hasActiveDiscount && (
+                    <div className="mt-2">
+                      <span className="text-sm text-red-600 font-medium">
+                        You save ${(product.price - currentPrice).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Add to Cart Button */}
-                <div className="pt-4 border-t">
+                <div>
                   <button
                     onClick={handleAddToCart}
                     disabled={product.stock === 0}
