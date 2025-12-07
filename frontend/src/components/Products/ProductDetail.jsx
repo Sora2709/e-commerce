@@ -58,20 +58,6 @@ const ProductDetail = () => {
     ? Math.round((1 - currentPrice / product.price) * 100)
     : 0
 
-  const isDiscountActive = () => {
-    if (!product?.discount?.active) return false
-
-    const now = new Date()
-    const startDate = product.discount.startDate ? new Date(product.discount.startDate) : null
-    const endDate = product.discount.endDate ? new Date(product.discount.endDate) : null
-
-    if (startDate && endDate) {
-      return now >= startDate && now <= endDate
-    }
-
-    return true
-  }
-
   const handleQuantityChange = (newQuantity) => {
     if (!product) return
     
@@ -140,8 +126,18 @@ const ProductDetail = () => {
     navigate('/cart')
   }
 
-  // Icons
+  // Simple Icons
   const icons = {
+    star: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+      </svg>
+    ),
+    check: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+      </svg>
+    ),
     plus: (
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -152,24 +148,14 @@ const ProductDetail = () => {
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
       </svg>
     ),
-    cart: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-      </svg>
-    ),
-    star: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-      </svg>
-    ),
     arrowRight: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
       </svg>
     ),
-    check: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+    cart: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
       </svg>
     )
   }
@@ -191,9 +177,9 @@ const ProductDetail = () => {
           <h2 className="text-2xl font-bold text-gray-800 mb-4">Product Not Found</h2>
           <button
             onClick={() => navigate('/products')}
-            className="text-pink-600 hover:text-pink-800 transition-colors"
+            className="text-pink-600 hover:text-pink-800 font-medium transition-colors"
           >
-            ← Back to Products
+            Back to Products
           </button>
         </div>
       </div>
@@ -203,54 +189,43 @@ const ProductDetail = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-pink-50 to-white">
       {/* Simple Header */}
-      <div className="container mx-auto px-4 py-4">
-        <div className="flex justify-between items-center">
+      <div className="bg-white shadow-sm">
+        <div className="container mx-auto px-4 py-4">
           <button
-            onClick={() => navigate(-1)}
-            className="text-gray-700 hover:text-gray-900 transition-colors"
+            onClick={() => navigate('/products')}
+            className="text-gray-600 hover:text-gray-900 transition-colors flex items-center"
           >
-            ← Back
+            ← Back to Shop
           </button>
-          <div className="text-2xl font-bold text-pink-600">JENS ICE</div>
         </div>
       </div>
 
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             {/* Left Column - Product Image */}
             <div>
-              <div className="relative">
-                <div className="bg-white rounded-3xl shadow-xl p-8">
-                  <img
-                    src={product.images?.[selectedImage] || '/api/placeholder/600/600'}
-                    alt={product.name}
-                    className="w-full h-96 object-contain"
-                    onError={(e) => {
-                      e.target.src = '/api/placeholder/600/600'
-                    }}
-                  />
-                </div>
-                
-                {/* Discount Badge */}
-                {hasActiveDiscount && (
-                  <div className="absolute top-6 left-6 bg-red-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg">
-                    SAVE {discountPercentage}%
-                  </div>
-                )}
+              <div className="bg-white rounded-3xl p-8 shadow-lg">
+                <img
+                  src={product.images?.[selectedImage] || '/api/placeholder/600/600'}
+                  alt={product.name}
+                  className="w-full h-96 object-contain"
+                  onError={(e) => {
+                    e.target.src = '/api/placeholder/600/600'
+                  }}
+                />
               </div>
               
-              {/* Image Thumbnails */}
               {product.images && product.images.length > 1 && (
                 <div className="flex space-x-4 mt-6">
                   {product.images.map((image, index) => (
                     <button
                       key={index}
                       onClick={() => setSelectedImage(index)}
-                      className={`w-16 h-16 border-2 rounded-xl overflow-hidden transition-all ${
+                      className={`w-16 h-16 rounded-xl overflow-hidden transition-all transform hover:scale-105 ${
                         selectedImage === index 
-                          ? 'border-pink-500 ring-2 ring-pink-200' 
-                          : 'border-gray-200 hover:border-gray-300'
+                          ? 'ring-4 ring-pink-300' 
+                          : 'ring-2 ring-gray-200 hover:ring-gray-300'
                       }`}
                     >
                       <img
@@ -266,199 +241,195 @@ const ProductDetail = () => {
 
             {/* Right Column - Product Info */}
             <div>
-              {/* Category/Food Type */}
+              {/* Category/Flavor Tag */}
               <div className="mb-4">
-                <span className="text-pink-600 font-semibold">Ice Cream</span>
+                <span className="inline-block px-4 py-2 bg-pink-100 text-pink-700 rounded-full text-sm font-semibold">
+                  {product.category || product.flavor || 'Premium'}
+                </span>
               </div>
 
               {/* Product Name */}
-              <h1 className="text-4xl font-bold text-gray-900 mb-3">{product.name}</h1>
+              <h1 className="text-5xl font-bold text-gray-900 mb-4">{product.name}</h1>
               
-              {/* Tagline */}
-              <p className="text-xl text-gray-600 mb-6">
-                Berry sweet, berry fresh!
-              </p>
+              {/* Catchphrase */}
+              <div className="mb-6">
+                <p className="text-2xl font-semibold text-pink-600 italic">
+                  {product.tagline || "Berry sweet, berry fresh!"}
+                </p>
+              </div>
 
               {/* Description */}
               <div className="mb-8">
-                <p className="text-gray-700 leading-relaxed">
+                <p className="text-lg text-gray-700 leading-relaxed">
                   {product.description || "Strawberry ice cream made from real fruit pulp, blended into a creamy delight."}
                 </p>
               </div>
 
               {/* Price Section */}
-              <div className="mb-8">
-                <div className="flex items-center gap-4 mb-2">
-                  <span className="text-3xl font-bold text-gray-900">
+              <div className="mb-8 bg-white rounded-2xl p-6 shadow-sm">
+                <div className="flex items-baseline mb-2">
+                  <span className="text-4xl font-bold text-gray-900 mr-4">
                     ${currentPrice.toFixed(2)}
                   </span>
                   {hasActiveDiscount && (
-                    <span className="text-xl text-gray-400 line-through">
+                    <span className="text-2xl text-gray-400 line-through">
                       ${product.price.toFixed(2)}
                     </span>
                   )}
                 </div>
+                
                 {hasActiveDiscount && (
-                  <div className="text-sm text-red-600 font-medium">
-                    Limited time offer
+                  <div className="inline-block px-4 py-1 bg-red-100 text-red-700 rounded-full text-sm font-semibold">
+                    Save ${(product.price - currentPrice).toFixed(2)}
                   </div>
                 )}
               </div>
 
-              {/* Quantity and Add to Cart */}
-              <div className="mb-10">
-                <div className="flex items-center gap-6">
-                  {/* Quantity Selector */}
-                  <div className="flex items-center border-2 border-pink-200 rounded-full p-1">
-                    <button
-                      onClick={handleQuantityDecrement}
-                      disabled={product.stock === 0 || quantity <= 1}
-                      className={`w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
-                        product.stock === 0 || quantity <= 1
-                          ? 'text-gray-300 cursor-not-allowed'
-                          : 'text-pink-600 hover:bg-pink-50'
-                      }`}
-                    >
-                      {icons.minus}
-                    </button>
-                    
-                    <div className="w-12 text-center">
-                      <span className="text-lg font-bold text-gray-900">{quantity}</span>
-                    </div>
-                    
-                    <button
-                      onClick={handleQuantityIncrement}
-                      disabled={product.stock === 0 || quantity >= Math.min(product.stock, 99)}
-                      className={`w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
-                        product.stock === 0 || quantity >= Math.min(product.stock, 99)
-                          ? 'text-gray-300 cursor-not-allowed'
-                          : 'text-pink-600 hover:bg-pink-50'
-                      }`}
-                    >
-                      {icons.plus}
-                    </button>
-                  </div>
-
-                  {/* Add to Cart Button */}
+              {/* Quantity Selector */}
+              <div className="mb-8">
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Quantity
+                </label>
+                <div className="flex items-center bg-white rounded-xl shadow-sm p-1">
                   <button
-                    onClick={handleAddToCart}
-                    disabled={product.stock === 0}
-                    className={`flex-1 py-4 px-8 rounded-full font-bold text-lg transition-all flex items-center justify-center gap-3 ${
-                      product.stock > 0
-                        ? 'bg-gradient-to-r from-pink-500 to-red-500 text-white hover:shadow-xl hover:scale-105'
-                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    onClick={handleQuantityDecrement}
+                    disabled={product.stock === 0 || quantity <= 1}
+                    className={`w-12 h-12 flex items-center justify-center rounded-l-lg transition-colors ${
+                      product.stock === 0 || quantity <= 1
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                   >
-                    {icons.cart}
-                    <span>{product.stock > 0 ? 'Add to cart' : 'Out of Stock'}</span>
-                    {icons.arrowRight}
+                    {icons.minus}
+                  </button>
+                  
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={quantity}
+                      onChange={handleQuantityInputChange}
+                      onBlur={handleQuantityBlur}
+                      disabled={product.stock === 0}
+                      className="w-16 h-12 text-center border-0 text-gray-900 text-xl font-bold focus:outline-none bg-white"
+                    />
+                  </div>
+                  
+                  <button
+                    onClick={handleQuantityIncrement}
+                    disabled={product.stock === 0 || quantity >= Math.min(product.stock, 99)}
+                    className={`w-12 h-12 flex items-center justify-center rounded-r-lg transition-colors ${
+                      product.stock === 0 || quantity >= Math.min(product.stock, 99)
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    {icons.plus}
                   </button>
                 </div>
               </div>
 
-              {/* Why You'll Love It Section */}
-              <div className="mb-10">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Why You'll Love It</h2>
-                <div className="space-y-4">
-                  <div className="flex items-start">
+              {/* Add to Cart Button */}
+              <div className="mb-8">
+                <button
+                  onClick={handleAddToCart}
+                  disabled={product.stock === 0}
+                  className={`w-full py-4 text-lg font-semibold rounded-xl transition-all duration-300 flex items-center justify-center space-x-2 ${
+                    product.stock > 0
+                      ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white hover:from-pink-600 hover:to-rose-600 shadow-lg hover:shadow-xl transform hover:-translate-y-1'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  {icons.cart}
+                  <span>Add to cart</span>
+                  {icons.arrowRight}
+                </button>
+              </div>
+
+              {/* "Why You'll Love it" Section */}
+              <div className="mb-8">
+                <h3 className="text-2xl font-bold text-gray-900 mb-6 border-b pb-2">
+                  Why You'll Love it
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-start p-4 bg-white rounded-xl shadow-sm">
                     <div className="text-green-500 mr-3 mt-1">
                       {icons.check}
                     </div>
                     <div>
-                      <div className="font-medium text-gray-900">Made from Real Fruit Pulp</div>
-                      <p className="text-gray-600 text-sm">Fresh strawberries blended for authentic flavor</p>
+                      <div className="font-semibold text-gray-900">Made with Real Fruit</div>
+                      <div className="text-sm text-gray-600">Fresh strawberry pulp in every scoop</div>
                     </div>
                   </div>
-                  <div className="flex items-start">
+                  <div className="flex items-start p-4 bg-white rounded-xl shadow-sm">
                     <div className="text-green-500 mr-3 mt-1">
                       {icons.check}
                     </div>
                     <div>
-                      <div className="font-medium text-gray-900">Creamy & Smooth Texture</div>
-                      <p className="text-gray-600 text-sm">Perfectly churned for maximum creaminess</p>
+                      <div className="font-semibold text-gray-900">Creamy Texture</div>
+                      <div className="text-sm text-gray-600">Perfectly smooth and rich consistency</div>
                     </div>
                   </div>
-                  <div className="flex items-start">
+                  <div className="flex items-start p-4 bg-white rounded-xl shadow-sm">
                     <div className="text-green-500 mr-3 mt-1">
                       {icons.check}
                     </div>
                     <div>
-                      <div className="font-medium text-gray-900">Naturally Sweetened</div>
-                      <p className="text-gray-600 text-sm">Just the right amount of sweetness from natural sources</p>
+                      <div className="font-semibold text-gray-900">No Artificial Colors</div>
+                      <div className="text-sm text-gray-600">Natural color from real strawberries</div>
+                    </div>
+                  </div>
+                  <div className="flex items-start p-4 bg-white rounded-xl shadow-sm">
+                    <div className="text-green-500 mr-3 mt-1">
+                      {icons.check}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-900">Perfectly Sweet</div>
+                      <div className="text-sm text-gray-600">Just the right amount of sweetness</div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Product Highlights */}
-              <div className="bg-white rounded-2xl p-6 shadow-lg">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center p-4">
-                    <div className="text-lg font-bold text-pink-600 mb-2">Premium Quality</div>
-                    <div className="text-sm text-gray-600">Made with finest ingredients</div>
+              {/* Product Details */}
+              <div className="bg-white rounded-2xl p-6 shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900 mb-4">Product Details</h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-600">Flavor</span>
+                    <span className="font-semibold text-gray-900">{product.name}</span>
                   </div>
-                  <div className="text-center p-4">
-                    <div className="text-lg font-bold text-pink-600 mb-2">Fresh Daily</div>
-                    <div className="text-sm text-gray-600">Made fresh every morning</div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-600">Net Weight</span>
+                    <span className="font-semibold text-gray-900">500ml</span>
                   </div>
-                  <div className="text-center p-4">
-                    <div className="text-lg font-bold text-pink-600 mb-2">Free Delivery</div>
-                    <div className="text-sm text-gray-600">On orders over $25</div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-gray-600">Storage</span>
+                    <span className="font-semibold text-gray-900">Keep Frozen (-18°C)</span>
                   </div>
-                  <div className="text-center p-4">
-                    <div className="text-lg font-bold text-pink-600 mb-2">Scoop Ready</div>
-                    <div className="text-sm text-gray-600">Perfect consistency</div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Ingredients</span>
+                    <span className="font-semibold text-gray-900">Milk, Cream, Sugar, Strawberries</span>
                   </div>
                 </div>
               </div>
 
-              {/* Stock Status */}
-              {product.stock > 0 && product.stock <= 10 && (
-                <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
+              {/* Rating Section */}
+              {product.averageRating > 0 && (
+                <div className="mt-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl">
                   <div className="flex items-center">
-                    <span className="text-yellow-600 font-medium">
-                      🚨 Hurry! Only {product.stock} left in stock
-                    </span>
+                    <div className="text-yellow-400 flex mr-3">
+                      {[...Array(5)].map((_, i) => (
+                        <div key={i}>{icons.star}</div>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-gray-900">{product.averageRating?.toFixed(1)}</div>
+                      <div className="text-gray-600">Based on {product.numReviews || 453} reviews</div>
+                    </div>
                   </div>
                 </div>
               )}
-
-              {/* Reviews Preview */}
-              <div className="mt-10">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="flex text-yellow-400">
-                    {[...Array(5)].map((_, i) => (
-                      <div key={i}>
-                        {icons.star}
-                      </div>
-                    ))}
-                  </div>
-                  <span className="text-gray-700 font-medium">4.8/5.0</span>
-                  <span className="text-gray-500">(284 reviews)</span>
-                </div>
-                <button className="text-pink-600 hover:text-pink-800 font-medium transition-colors">
-                  Read customer reviews →
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer CTA */}
-      <div className="bg-gradient-to-r from-pink-600 to-red-500 mt-16">
-        <div className="container mx-auto px-4 py-12">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold text-white mb-4">Ready for More Ice Cream?</h2>
-            <p className="text-pink-100 mb-8 max-w-2xl mx-auto">
-              Explore our full range of delicious flavors, from classic vanilla to exotic tropical blends.
-            </p>
-            <button
-              onClick={() => navigate('/products')}
-              className="bg-white text-pink-600 px-8 py-4 rounded-full font-bold text-lg hover:bg-pink-50 transition-colors"
-            >
-              SHOP ALL FLAVORS
-            </button>
           </div>
         </div>
       </div>
@@ -466,4 +437,4 @@ const ProductDetail = () => {
   )
 }
 
-export default ProductDetail``
+export default ProductDetail
