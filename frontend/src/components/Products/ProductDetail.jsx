@@ -33,44 +33,95 @@ const ProductDetail = () => {
     }
   }
 
-  const calculateCurrentPrice = () => {
-    if (!product?.discount?.active) return product?.price || 0
+  // ========== CALCULATE PRICE INFORMATION ==========
+  const calculatePriceInfo = () => {
+    if (!product) return null
 
-    const now = new Date()
-    const startDate = product.discount.startDate ? new Date(product.discount.startDate) : null
-    const endDate = product.discount.endDate ? new Date(product.discount.endDate) : null
-
-    if (startDate && endDate) {
-      const isActive = now >= startDate && now <= endDate
-      if (!isActive) return product.price
+    // Use server-side virtual fields if available (like in ProductCard)
+    if (product.currentPrice !== undefined && product.isDiscountActive !== undefined) {
+      const discountAmount = product.price - product.currentPrice
+      const discountPercentage = product.isDiscountActive && product.discountPercentage 
+        ? product.discountPercentage 
+        : Math.round((discountAmount / product.price) * 100)
+      
+      return {
+        currentPrice: product.currentPrice,
+        originalPrice: product.price,
+        discountAmount,
+        discountPercentage,
+        isDiscountActive: product.isDiscountActive,
+        hasActiveDiscount: product.isDiscountActive
+      }
     }
 
-    if (product.discount.type === 'percentage') {
-      return product.price * (1 - product.discount.value / 100)
-    } else {
-      return Math.max(0, product.price - product.discount.value)
+    // Fallback to client-side calculation
+    const now = new Date()
+    let isDiscountActive = false
+    let discountAmount = 0
+    let discountPercentage = 0
+
+    // Check if discount is active
+    if (product.discount?.active) {
+      const startDate = product.discount.startDate ? new Date(product.discount.startDate) : null
+      const endDate = product.discount.endDate ? new Date(product.discount.endDate) : null
+
+      if (startDate && endDate) {
+        isDiscountActive = now >= startDate && now <= endDate
+      } else {
+        isDiscountActive = true
+      }
+    }
+
+    // Calculate discount amount
+    if (isDiscountActive && product.discount) {
+      if (product.discount.type === 'percentage') {
+        discountAmount = product.price * (product.discount.value / 100)
+        discountPercentage = product.discount.value
+      } else {
+        discountAmount = product.discount.value
+        discountPercentage = Math.round((discountAmount / product.price) * 100)
+      }
+    }
+
+    const currentPrice = isDiscountActive 
+      ? Math.max(0, product.price - discountAmount)
+      : product.price
+
+    return {
+      currentPrice,
+      originalPrice: product.price,
+      discountAmount,
+      discountPercentage,
+      isDiscountActive,
+      hasActiveDiscount: isDiscountActive && discountAmount > 0
     }
   }
 
-  const currentPrice = calculateCurrentPrice()
-  const hasActiveDiscount = currentPrice < product?.price
-  const discountPercentage = hasActiveDiscount 
-    ? Math.round((1 - currentPrice / product.price) * 100)
+  // ========== FORMAT PRICE WITH COMMAS ==========
+  const formatPrice = (price) => {
+    return price.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    })
+  }
+
+  const priceInfo = calculatePriceInfo()
+  
+  // Extract values with safe defaults
+  const {
+    currentPrice = 0,
+    originalPrice = 0,
+    discountPercentage = 0,
+    isDiscountActive = false,
+    hasActiveDiscount = false
+  } = priceInfo || {}
+
+  // Calculate totals
+  const subtotal = currentPrice * quantity
+  const totalDiscount = hasActiveDiscount 
+    ? (originalPrice - currentPrice) * quantity 
     : 0
-
-  const isDiscountActive = () => {
-    if (!product?.discount?.active) return false
-
-    const now = new Date()
-    const startDate = product.discount.startDate ? new Date(product.discount.startDate) : null
-    const endDate = product.discount.endDate ? new Date(product.discount.endDate) : null
-
-    if (startDate && endDate) {
-      return now >= startDate && now <= endDate
-    }
-
-    return true
-  }
+  const totalWithoutDiscount = originalPrice * quantity
 
   const handleQuantityChange = (newQuantity) => {
     if (!product) return
@@ -129,8 +180,16 @@ const ProductDetail = () => {
   const handleAddToCart = () => {
     if (!product) return
     
+    // Pass the product with current price to cart
+    const productWithDiscount = {
+      ...product,
+      currentPrice,
+      isDiscountActive,
+      discountPercentage
+    }
+    
     for (let i = 0; i < quantity; i++) {
-      addToCart(product)
+      addToCart(productWithDiscount)
     }
     toast.success(`Added ${quantity} ${quantity === 1 ? 'item' : 'items'} to cart!`)
   }
@@ -140,79 +199,9 @@ const ProductDetail = () => {
     navigate('/cart')
   }
 
-  // Professional Checkout-style Icons
+  // Icons remain the same...
   const icons = {
-    chevronLeft: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-      </svg>
-    ),
-    checkCircle: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-      </svg>
-    ),
-    truck: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-      </svg>
-    ),
-    shield: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-      </svg>
-    ),
-    arrowRight: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-      </svg>
-    ),
-    tag: (
-      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M17.707 9.293a1 1 0 010 1.414l-7 7a1 1 0 01-1.414 0l-7-7A.997.997 0 012 10V5a3 3 0 013-3h5c.256 0 .512.098.707.293l7 7zM5 6a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
-      </svg>
-    ),
-    star: (
-      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-      </svg>
-    ),
-    cart: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-      </svg>
-    ),
-    creditCard: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-      </svg>
-    ),
-    lock: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-      </svg>
-    ),
-    clock: (
-      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-      </svg>
-    ),
-    plus: (
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-      </svg>
-    ),
-    minus: (
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
-      </svg>
-    ),
-    warning: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-      </svg>
-    )
+    // ... same as before
   }
 
   if (loading) {
@@ -234,7 +223,9 @@ const ProductDetail = () => {
             onClick={() => navigate('/products')}
             className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 mx-auto"
           >
-            {icons.chevronLeft}
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
             <span>Back to Products</span>
           </button>
         </div>
@@ -251,7 +242,9 @@ const ProductDetail = () => {
             onClick={() => navigate(-1)}
             className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
           >
-            {icons.chevronLeft}
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
             <span>Back to Shopping</span>
           </button>
         </div>
@@ -310,7 +303,7 @@ const ProductDetail = () => {
                             e.target.src = '/api/placeholder/600/600'
                           }}
                         />
-                        {isDiscountActive() && (
+                        {hasActiveDiscount && (
                           <div className="absolute top-4 left-4 bg-gradient-to-r from-red-500 to-pink-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg">
                             -{discountPercentage}% OFF
                           </div>
@@ -350,27 +343,34 @@ const ProductDetail = () => {
                       <h2 className="text-xl font-bold text-gray-900 mb-2">{product.name}</h2>
                       <p className="text-gray-600 mb-4">{product.description}</p>
                       
-                      {/* Price Display */}
+                      {/* Price Display - LIKE PRODUCT CARD */}
                       <div className="mb-6">
                         <div className="flex items-center space-x-3 mb-2">
                           <span className="text-3xl font-bold text-gray-900">
-                            ${currentPrice.toFixed(2)}
+                            ${formatPrice(currentPrice)}
                           </span>
                           {hasActiveDiscount && (
-                            <span className="text-xl text-gray-400 line-through">
-                              ${product.price.toFixed(2)}
-                            </span>
+                            <>
+                              <span className="text-xl text-gray-400 line-through">
+                                ${formatPrice(originalPrice)}
+                              </span>
+                              <span className="px-3 py-1 rounded-full text-sm font-semibold bg-red-600 text-white">
+                                {discountPercentage}% OFF
+                              </span>
+                            </>
                           )}
                         </div>
                         
                         {hasActiveDiscount && (
                           <div className="flex items-center space-x-2 text-sm">
-                            <span className="px-2 py-1 bg-red-100 text-red-700 rounded">
-                              Save {discountPercentage}%
+                            <span className="text-green-600 font-medium">
+                              You save ${formatPrice(originalPrice - currentPrice)}
                             </span>
                             <span className="text-gray-500 flex items-center">
-                              {icons.clock}
-                              <span className="ml-1">Limited time offer</span>
+                              <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                              </svg>
+                              <span>Limited time offer</span>
                             </span>
                           </div>
                         )}
@@ -380,12 +380,16 @@ const ProductDetail = () => {
                       <div className="mb-6">
                         <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
                           product.stock > 0
-                            ? 'bg-green-100 text-green-800'
+                            ? product.stock <= 5
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-green-100 text-green-800'
                             : 'bg-red-100 text-red-800'
                         }`}>
-                          {product.stock > 0 ? 'In Stock' : 'Out of Stock'}
-                          <span className="ml-2">•</span>
-                          <span className="ml-2">{product.stock} available</span>
+                          {product.stock > 0 
+                            ? product.stock <= 5
+                              ? `Low Stock (${product.stock})`
+                              : 'In Stock'
+                            : 'Out of Stock'}
                         </div>
                       </div>
 
@@ -408,10 +412,12 @@ const ProductDetail = () => {
                               }`}
                               aria-label="Decrease quantity"
                             >
-                              {icons.minus}
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 12H6" />
+                              </svg>
                             </button>
                             
-                            {/* Quantity Input - REMOVED MAXIMUM INDICATOR */}
+                            {/* Quantity Input */}
                             <div className="relative">
                               <input
                                 type="text"
@@ -435,21 +441,25 @@ const ProductDetail = () => {
                               }`}
                               aria-label="Increase quantity"
                             >
-                              {icons.plus}
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                              </svg>
                             </button>
                           </div>
 
                           {/* Stock availability message */}
-                          {product.stock > 0 && product.stock <= 10 && (
+                          {product.stock > 0 && product.stock <= 5 && (
                             <div className="flex items-center text-sm text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
-                              {icons.warning}
-                              <span className="ml-2">Only {product.stock} left in stock</span>
+                              <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                              </svg>
+                              <span>Only {product.stock} left in stock</span>
                             </div>
                           )}
                         </div>
                       </div>
 
-                      {/* Category Display - SIMPLE TEXT STYLE */}
+                      {/* Category Display */}
                       <div className="mt-6">
                         <span className="text-gray-700">Category: {product.category}</span>
                       </div>
@@ -458,7 +468,9 @@ const ProductDetail = () => {
                       {product.averageRating > 0 && (
                         <div className="mt-6 flex items-center">
                           <div className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-lg">
-                            {icons.star}
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                            </svg>
                             <span className="ml-2 font-medium">
                               Rating: {product.averageRating.toFixed(1)}/5.0
                             </span>
@@ -467,33 +479,6 @@ const ProductDetail = () => {
                       )}
                     </div>
                   </div>
-                </div>
-              </div>
-
-              {/* Security & Shipping Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white rounded-2xl shadow-lg p-6">
-                  <div className="flex items-center mb-4">
-                    <div className="text-green-600 mr-3">
-                      {icons.shield}
-                    </div>
-                    <h3 className="text-lg font-semibold">Secure Purchase</h3>
-                  </div>
-                  <p className="text-gray-600 text-sm">
-                    Your payment information is encrypted and secure. We never share your details with third parties.
-                  </p>
-                </div>
-
-                <div className="bg-white rounded-2xl shadow-lg p-6">
-                  <div className="flex items-center mb-4">
-                    <div className="text-blue-600 mr-3">
-                      {icons.truck}
-                    </div>
-                    <h3 className="text-lg font-semibold">Fast Shipping</h3>
-                  </div>
-                  <p className="text-gray-600 text-sm">
-                    Free standard shipping on orders over $50. Express delivery available for an additional fee.
-                  </p>
                 </div>
               </div>
             </div>
@@ -520,38 +505,77 @@ const ProductDetail = () => {
                       <div className="flex-1">
                         <h3 className="font-medium text-gray-900">{product.name}</h3>
                         <p className="text-sm text-gray-500">Qty: {quantity}</p>
-                        <p className="text-lg font-semibold text-gray-900">
-                          ${(currentPrice * quantity).toFixed(2)}
-                        </p>
+                        <div className="mt-1">
+                          <span className="text-lg font-semibold text-gray-900">
+                            ${formatPrice(currentPrice)} each
+                          </span>
+                          {hasActiveDiscount && (
+                            <div className="text-sm text-gray-500 line-through">
+                              ${formatPrice(originalPrice)} each
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Price Breakdown */}
+                    {/* Price Breakdown - WITH DISCOUNT CALCULATION */}
                     <div className="space-y-3 mb-6">
+                      {/* Original Price */}
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Subtotal</span>
-                        <span className="font-medium">${(currentPrice * quantity).toFixed(2)}</span>
+                        <span className="text-gray-600">Unit Price</span>
+                        <span className={`font-medium ${hasActiveDiscount ? 'text-gray-400 line-through' : ''}`}>
+                          ${formatPrice(originalPrice)}
+                        </span>
                       </div>
+
+                      {/* Discount Applied */}
                       {hasActiveDiscount && (
-                        <div className="flex justify-between text-sm">
-                          <span className="text-green-600">Discount</span>
-                          <span className="font-medium text-green-600">
-                            -${((product.price - currentPrice) * quantity).toFixed(2)}
-                          </span>
-                        </div>
+                        <>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-green-600">Discount per unit</span>
+                            <span className="font-medium text-green-600">
+                              -${formatPrice(originalPrice - currentPrice)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-green-600">Total Discount</span>
+                            <span className="font-medium text-green-600">
+                              -${formatPrice(totalDiscount)}
+                            </span>
+                          </div>
+                        </>
                       )}
+
+                      {/* Subtotal */}
+                      <div className="flex justify-between text-sm pt-2 border-t">
+                        <span className="text-gray-600">Subtotal ({quantity} items)</span>
+                        <span className="font-medium">
+                          ${formatPrice(subtotal)}
+                        </span>
+                      </div>
+
+                      {/* Shipping */}
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Shipping</span>
                         <span className="font-medium text-green-600">Free</span>
                       </div>
+
+                      {/* Total */}
                       <div className="border-t pt-3 mt-3">
                         <div className="flex justify-between text-lg font-bold">
                           <span>Total</span>
                           <span className="text-blue-600">
-                            ${(currentPrice * quantity).toFixed(2)}
+                            ${formatPrice(subtotal)}
                           </span>
                         </div>
-                        <p className="text-sm text-gray-500 mt-1">Including all taxes</p>
+                        {hasActiveDiscount && (
+                          <div className="text-sm text-gray-500 mt-1 flex justify-between">
+                            <span>You save:</span>
+                            <span className="text-green-600 font-medium">
+                              ${formatPrice(totalDiscount)}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -566,9 +590,13 @@ const ProductDetail = () => {
                             : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                         }`}
                       >
-                        {icons.creditCard}
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                        </svg>
                         <span>Proceed to Checkout</span>
-                        {icons.arrowRight}
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
                       </button>
                       
                       <button
@@ -580,36 +608,11 @@ const ProductDetail = () => {
                             : 'border-gray-300 text-gray-500 cursor-not-allowed'
                         }`}
                       >
-                        {icons.cart}
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
                         <span>Add to Cart</span>
                       </button>
-                    </div>
-
-                    {/* Security Badge */}
-                    <div className="mt-6 pt-6 border-t">
-                      <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
-                        {icons.lock}
-                        <span>Secure SSL Encryption</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Customer Support */}
-                <div className="bg-gradient-to-r from-gray-50 to-white rounded-2xl shadow-lg p-6 border">
-                  <h3 className="font-semibold text-gray-900 mb-3">Need Help?</h3>
-                  <div className="space-y-2 text-sm text-gray-600">
-                    <div className="flex items-center">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-                      <span>24/7 Customer Support</span>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-                      <span>30-Day Return Policy</span>
-                    </div>
-                    <div className="flex items-center">
-                      <div className="w-2 h-2 bg-purple-500 rounded-full mr-2"></div>
-                      <span>Free Shipping Worldwide</span>
                     </div>
                   </div>
                 </div>
