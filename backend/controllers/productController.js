@@ -1,6 +1,77 @@
 import Product from '../models/Product.js';
 import asyncHandler from 'express-async-handler';
 
+// Helper function to fix image URLs
+const fixImageUrl = (url, req) => {
+  if (!url || typeof url !== 'string') return url;
+  
+  // Already HTTPS
+  if (url.startsWith('https://')) return url;
+  
+  // HTTP to HTTPS for your backend domain
+  if (url.includes('e-commerce-backend-sehq.onrender.com')) {
+    return url.replace('http://', 'https://');
+  }
+  
+  // Relative URL to absolute HTTPS in production
+  if (url.startsWith('/uploads/')) {
+    if (process.env.NODE_ENV === 'production') {
+      const baseUrl = process.env.BASE_URL || 'https://e-commerce-backend-sehq.onrender.com';
+      return `${baseUrl}${url}`;
+    } else {
+      // In development, use request protocol
+      const protocol = req.protocol || 'http';
+      const host = req.get('host');
+      return `${protocol}://${host}${url}`;
+    }
+  }
+  
+  return url;
+};
+
+// Helper to fix image arrays
+const fixImageArray = (images, req) => {
+  if (!images || !Array.isArray(images)) return images;
+  
+  return images.map(img => {
+    if (typeof img === 'string') {
+      return fixImageUrl(img, req);
+    } else if (img && typeof img === 'object' && img.url) {
+      return {
+        ...img,
+        url: fixImageUrl(img.url, req)
+      };
+    }
+    return img;
+  });
+};
+
+// Helper to transform product with fixed URLs
+const transformProduct = (product, req) => {
+  const productObj = product.toObject({ virtuals: true });
+  
+  // Fix image URLs
+  if (productObj.image) {
+    productObj.image = fixImageUrl(productObj.image, req);
+  }
+  
+  if (productObj.images && Array.isArray(productObj.images)) {
+    productObj.images = fixImageArray(productObj.images, req);
+  }
+  
+  if (productObj.thumbnail) {
+    productObj.thumbnail = fixImageUrl(productObj.thumbnail, req);
+  }
+  
+  // Add stock status
+  return {
+    ...productObj,
+    stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
+                 productObj.stock <= 5 ? 'low_stock' : 'in_stock',
+    isOutOfStock: productObj.stock === 0
+  };
+};
+
 // @desc    Get all products
 // @route   GET /api/products
 // @access  Public
@@ -47,33 +118,26 @@ export const getProducts = asyncHandler(async (req, res) => {
     // Get total count for pagination
     const total = await Product.countDocuments(filter);
     
-    // Include virtual fields and stock status
-    const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
-      return {
-        ...productObj,
-        stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
-                     productObj.stock <= 5 ? 'low_stock' : 'in_stock',
-        isOutOfStock: productObj.stock === 0
-      };
-    });
+    // Transform products with fixed URLs
+    const productsWithFixedUrls = products.map(product => 
+      transformProduct(product, req)
+    );
 
-    console.log('First product with virtuals:', productsWithVirtuals[0] ? {
-      name: productsWithVirtuals[0].name,
-      stock: productsWithVirtuals[0].stock,
-      stockStatus: productsWithVirtuals[0].stockStatus,
-      isOutOfStock: productsWithVirtuals[0].isOutOfStock,
-      discount: productsWithVirtuals[0].discount,
-      discountedPrice: productsWithVirtuals[0].discountedPrice,
-      isDiscountActive: productsWithVirtuals[0].isDiscountActive
+    console.log('First product with fixed URLs:', productsWithFixedUrls[0] ? {
+      name: productsWithFixedUrls[0].name,
+      image: productsWithFixedUrls[0].image,
+      images: productsWithFixedUrls[0].images?.slice(0, 2),
+      protocol: productsWithFixedUrls[0].image?.startsWith('https://') ? 'HTTPS' : 'HTTP'
     } : 'No products');
 
     res.json({
-      products: productsWithVirtuals,
+      products: productsWithFixedUrls,
       page,
       pages: Math.ceil(total / limit),
       total,
-      hasMore: skip + products.length < total
+      hasMore: skip + products.length < total,
+      environment: process.env.NODE_ENV,
+      urlFixApplied: process.env.NODE_ENV === 'production'
     });
   } catch (error) {
     console.error('Get products error:', error);
@@ -95,16 +159,10 @@ export const getProductById = asyncHandler(async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    // Convert to object to include virtuals and add stock status
-    const productWithVirtuals = product.toObject({ virtuals: true });
-    const productWithStockStatus = {
-      ...productWithVirtuals,
-      stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                   productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-      isOutOfStock: productWithVirtuals.stock === 0
-    };
+    // Transform product with fixed URLs
+    const productWithFixedUrls = transformProduct(product, req);
     
-    res.json(productWithStockStatus);
+    res.json(productWithFixedUrls);
   } catch (error) {
     console.error('Get product by ID error:', error);
     if (error.kind === 'ObjectId') {
@@ -156,13 +214,36 @@ export const createProduct = asyncHandler(async (req, res) => {
       });
     }
 
+    // Generate correct image URLs
+    let fixedImages = [];
+    if (images && Array.isArray(images)) {
+      fixedImages = images.map(img => {
+        if (typeof img === 'string') {
+          // Fix URL if it's HTTP
+          if (img.includes('http://e-commerce-backend-sehq.onrender.com')) {
+            return img.replace('http://', 'https://');
+          }
+          // If it's a relative URL, make it absolute
+          if (img.startsWith('/uploads/') && !img.startsWith('http')) {
+            if (process.env.NODE_ENV === 'production') {
+              const baseUrl = process.env.BASE_URL || 'https://e-commerce-backend-sehq.onrender.com';
+              return `${baseUrl}${img}`;
+            } else {
+              return `${req.protocol}://${req.get('host')}${img}`;
+            }
+          }
+        }
+        return img;
+      });
+    }
+
     // Create product
     const product = new Product({
       name,
       description,
       price: parseFloat(price),
       category,
-      images: images || [],
+      images: fixedImages,
       stock: parseInt(stock),
       featured: featured || false,
       discount: discount || {
@@ -177,24 +258,19 @@ export const createProduct = asyncHandler(async (req, res) => {
 
     const createdProduct = await product.save();
     
-    // Convert to object to include virtuals and stock status
-    const productWithVirtuals = createdProduct.toObject({ virtuals: true });
-    const productWithStockStatus = {
-      ...productWithVirtuals,
-      stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                   productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-      isOutOfStock: productWithVirtuals.stock === 0
-    };
+    // Transform product with fixed URLs
+    const productWithFixedUrls = transformProduct(createdProduct, req);
 
-    console.log('Product created:', {
-      name: productWithStockStatus.name,
-      stock: productWithStockStatus.stock,
-      stockStatus: productWithStockStatus.stockStatus,
-      discount: productWithStockStatus.discount,
-      discountedPrice: productWithStockStatus.discountedPrice
+    console.log('Product created with URLs:', {
+      name: productWithFixedUrls.name,
+      images: productWithFixedUrls.images,
+      allHttps: productWithFixedUrls.images?.every(img => 
+        typeof img === 'string' ? img.startsWith('https://') : 
+        img.url ? img.url.startsWith('https://') : true
+      )
     });
 
-    res.status(201).json(productWithStockStatus);
+    res.status(201).json(productWithFixedUrls);
   } catch (error) {
     console.error('Create product error:', error);
     res.status(400).json({ 
@@ -242,12 +318,39 @@ export const updateProduct = asyncHandler(async (req, res) => {
       });
     }
 
+    // Fix image URLs if provided
+    let fixedImages = product.images;
+    if (images !== undefined) {
+      if (Array.isArray(images)) {
+        fixedImages = images.map(img => {
+          if (typeof img === 'string') {
+            // Fix HTTP to HTTPS
+            if (img.includes('http://e-commerce-backend-sehq.onrender.com')) {
+              return img.replace('http://', 'https://');
+            }
+            // Fix relative URLs
+            if (img.startsWith('/uploads/') && !img.startsWith('http')) {
+              if (process.env.NODE_ENV === 'production') {
+                const baseUrl = process.env.BASE_URL || 'https://e-commerce-backend-sehq.onrender.com';
+                return `${baseUrl}${img}`;
+              } else {
+                return `${req.protocol}://${req.get('host')}${img}`;
+              }
+            }
+          }
+          return img;
+        });
+      } else {
+        fixedImages = images;
+      }
+    }
+
     // Update fields
     product.name = name || product.name;
     product.description = description || product.description;
     product.price = price ? parseFloat(price) : product.price;
     product.category = category || product.category;
-    product.images = images || product.images;
+    product.images = fixedImages;
     product.stock = stock ? parseInt(stock) : product.stock;
     product.featured = featured !== undefined ? featured : product.featured;
     product.discount = discount || product.discount;
@@ -257,24 +360,18 @@ export const updateProduct = asyncHandler(async (req, res) => {
 
     const updatedProduct = await product.save();
     
-    // Convert to object to include virtuals and stock status
-    const productWithVirtuals = updatedProduct.toObject({ virtuals: true });
-    const productWithStockStatus = {
-      ...productWithVirtuals,
-      stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                   productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-      isOutOfStock: productWithVirtuals.stock === 0
-    };
+    // Transform product with fixed URLs
+    const productWithFixedUrls = transformProduct(updatedProduct, req);
 
-    console.log('Product updated:', {
-      name: productWithStockStatus.name,
-      stock: productWithStockStatus.stock,
-      stockStatus: productWithStockStatus.stockStatus,
-      discount: productWithStockStatus.discount,
-      discountedPrice: productWithStockStatus.discountedPrice
+    console.log('Product updated with HTTPS URLs:', {
+      name: productWithFixedUrls.name,
+      imageCount: productWithFixedUrls.images?.length || 0,
+      firstImage: productWithFixedUrls.images?.[0],
+      isHttps: productWithFixedUrls.images?.[0]?.startsWith?.('https://') || 
+               productWithFixedUrls.images?.[0]?.url?.startsWith?.('https://')
     });
 
-    res.json(productWithStockStatus);
+    res.json(productWithFixedUrls);
   } catch (error) {
     console.error('Update product error:', error);
     if (error.kind === 'ObjectId') {
@@ -300,7 +397,10 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
     await Product.findByIdAndDelete(req.params.id);
     
-    res.json({ message: 'Product removed' });
+    res.json({ 
+      message: 'Product removed',
+      productName: product.name 
+    });
   } catch (error) {
     console.error('Delete product error:', error);
     if (error.kind === 'ObjectId') {
@@ -322,17 +422,12 @@ export const getFeaturedProducts = asyncHandler(async (req, res) => {
       .limit(8)
       .sort({ createdAt: -1 });
 
-    const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
-      return {
-        ...productObj,
-        stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
-                     productObj.stock <= 5 ? 'low_stock' : 'in_stock',
-        isOutOfStock: productObj.stock === 0
-      };
-    });
+    // Transform products with fixed URLs
+    const productsWithFixedUrls = products.map(product => 
+      transformProduct(product, req)
+    );
 
-    res.json(productsWithVirtuals);
+    res.json(productsWithFixedUrls);
   } catch (error) {
     console.error('Get featured products error:', error);
     res.status(500).json({ 
@@ -358,18 +453,13 @@ export const getProductsByCategory = asyncHandler(async (req, res) => {
 
     const total = await Product.countDocuments({ category: req.params.category });
 
-    const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
-      return {
-        ...productObj,
-        stockStatus: productObj.stock === 0 ? 'out_of_stock' : 
-                     productObj.stock <= 5 ? 'low_stock' : 'in_stock',
-        isOutOfStock: productObj.stock === 0
-      };
-    });
+    // Transform products with fixed URLs
+    const productsWithFixedUrls = products.map(product => 
+      transformProduct(product, req)
+    );
 
     res.json({
-      products: productsWithVirtuals,
+      products: productsWithFixedUrls,
       page,
       pages: Math.ceil(total / limit),
       total,
@@ -424,19 +514,13 @@ export const updateProductStock = asyncHandler(async (req, res) => {
     }
 
     const updatedProduct = await product.save();
-    const productWithVirtuals = updatedProduct.toObject({ virtuals: true });
-    const productWithStockStatus = {
-      ...productWithVirtuals,
-      stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                   productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-      isOutOfStock: productWithVirtuals.stock === 0
-    };
+    const productWithFixedUrls = transformProduct(updatedProduct, req);
 
     res.json({
       message: `Stock updated successfully`,
-      product: productWithStockStatus,
-      newStock: productWithStockStatus.stock,
-      isOutOfStock: productWithStockStatus.stock === 0
+      product: productWithFixedUrls,
+      newStock: productWithFixedUrls.stock,
+      isOutOfStock: productWithFixedUrls.stock === 0
     });
   } catch (error) {
     console.error('Update stock error:', error);
@@ -450,9 +534,160 @@ export const updateProductStock = asyncHandler(async (req, res) => {
   }
 });
 
+// @desc    Get out of stock products
+// @route   GET /api/products/out-of-stock
+// @access  Private/Admin
+export const getOutOfStockProducts = asyncHandler(async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const products = await Product.find({ stock: 0 })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const total = await Product.countDocuments({ stock: 0 });
+
+    // Transform products with fixed URLs
+    const productsWithFixedUrls = products.map(product => 
+      transformProduct(product, req)
+    );
+
+    res.json({
+      products: productsWithFixedUrls,
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+      hasMore: skip + products.length < total
+    });
+  } catch (error) {
+    console.error('Get out of stock products error:', error);
+    res.status(500).json({ 
+      message: 'Error fetching out of stock products',
+      error: error.message 
+    });
+  }
+});
+
+// @desc    Get low stock products (less than or equal to 5)
+// @route   GET /api/products/low-stock
+// @access  Private/Admin
+export const getLowStockProducts = asyncHandler(async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const products = await Product.find({ 
+      stock: { $gt: 0, $lte: 5 } 
+    })
+      .sort({ stock: 1, createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const total = await Product.countDocuments({ 
+      stock: { $gt: 0, $lte: 5 } 
+    });
+
+    // Transform products with fixed URLs
+    const productsWithFixedUrls = products.map(product => 
+      transformProduct(product, req)
+    );
+
+    res.json({
+      products: productsWithFixedUrls,
+      page,
+      pages: Math.ceil(total / limit),
+      total,
+      hasMore: skip + products.length < total
+    });
+  } catch (error) {
+    console.error('Get low stock products error:', error);
+    res.status(500).json({ 
+      message: 'Error fetching low stock products',
+      error: error.message 
+    });
+  }
+});
+
+// @desc    One-time function to migrate all product images to HTTPS
+// @route   GET /api/products/migrate-images-to-https
+// @access  Private/Admin
+export const migrateImagesToHttps = asyncHandler(async (req, res) => {
+  try {
+    if (process.env.NODE_ENV !== 'production') {
+      return res.status(400).json({
+        message: 'This endpoint is only available in production'
+      });
+    }
+
+    const products = await Product.find({});
+    let updatedCount = 0;
+    const results = [];
+
+    for (const product of products) {
+      let needsUpdate = false;
+      const originalProduct = { ...product.toObject() };
+
+      // Fix single image field
+      if (product.image && product.image.includes('http://e-commerce-backend-sehq.onrender.com')) {
+        product.image = product.image.replace('http://', 'https://');
+        needsUpdate = true;
+      }
+
+      // Fix images array
+      if (product.images && Array.isArray(product.images)) {
+        product.images = product.images.map(img => {
+          if (typeof img === 'string' && img.includes('http://e-commerce-backend-sehq.onrender.com')) {
+            needsUpdate = true;
+            return img.replace('http://', 'https://');
+          } else if (img && typeof img === 'object' && img.url && 
+                     img.url.includes('http://e-commerce-backend-sehq.onrender.com')) {
+            needsUpdate = true;
+            return { ...img, url: img.url.replace('http://', 'https://') };
+          }
+          return img;
+        });
+      }
+
+      if (needsUpdate) {
+        await product.save();
+        updatedCount++;
+        
+        results.push({
+          productId: product._id,
+          name: product.name,
+          originalImages: originalProduct.images,
+          updatedImages: product.images
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      message: `Updated ${updatedCount} products to use HTTPS URLs`,
+      totalProducts: products.length,
+      updatedCount,
+      results: results.slice(0, 10) // Show first 10 results
+    });
+
+  } catch (error) {
+    console.error('Migrate images to HTTPS error:', error);
+    res.status(500).json({
+      message: 'Error migrating images to HTTPS',
+      error: error.message
+    });
+  }
+});
+
+// The rest of your endpoints remain the same (purchaseProduct, bulkUpdateStock, bulkPurchaseProducts)
+// Just make sure to use transformProduct() function for any product responses
+
 // @desc    Purchase product (decrease stock)
 // @route   POST /api/products/:id/purchase
-// @access  Public/Private (depending on your needs)
+// @access  Public/Private
 export const purchaseProduct = asyncHandler(async (req, res) => {
   try {
     const { quantity = 1 } = req.body;
@@ -491,20 +726,14 @@ export const purchaseProduct = asyncHandler(async (req, res) => {
     // Decrease stock
     product.stock -= quantity;
     const updatedProduct = await product.save();
-    const productWithVirtuals = updatedProduct.toObject({ virtuals: true });
-    const productWithStockStatus = {
-      ...productWithVirtuals,
-      stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                   productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-      isOutOfStock: productWithVirtuals.stock === 0
-    };
+    const productWithFixedUrls = transformProduct(updatedProduct, req);
 
     res.json({
       message: `Purchase successful! ${quantity} item(s) purchased.`,
-      product: productWithStockStatus,
+      product: productWithFixedUrls,
       purchasedQuantity: quantity,
-      remainingStock: productWithStockStatus.stock,
-      isOutOfStock: productWithStockStatus.stock === 0
+      remainingStock: productWithFixedUrls.stock,
+      isOutOfStock: productWithFixedUrls.stock === 0
     });
   } catch (error) {
     console.error('Purchase product error:', error);
@@ -513,92 +742,6 @@ export const purchaseProduct = asyncHandler(async (req, res) => {
     }
     res.status(500).json({ 
       message: 'Error processing purchase',
-      error: error.message 
-    });
-  }
-});
-
-// @desc    Get out of stock products
-// @route   GET /api/products/out-of-stock
-// @access  Private/Admin
-export const getOutOfStockProducts = asyncHandler(async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
-
-    const products = await Product.find({ stock: 0 })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const total = await Product.countDocuments({ stock: 0 });
-
-    const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
-      return {
-        ...productObj,
-        stockStatus: 'out_of_stock',
-        isOutOfStock: true
-      };
-    });
-
-    res.json({
-      products: productsWithVirtuals,
-      page,
-      pages: Math.ceil(total / limit),
-      total,
-      hasMore: skip + products.length < total
-    });
-  } catch (error) {
-    console.error('Get out of stock products error:', error);
-    res.status(500).json({ 
-      message: 'Error fetching out of stock products',
-      error: error.message 
-    });
-  }
-});
-
-// @desc    Get low stock products (less than or equal to 5)
-// @route   GET /api/products/low-stock
-// @access  Private/Admin
-export const getLowStockProducts = asyncHandler(async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
-
-    const products = await Product.find({ 
-      stock: { $gt: 0, $lte: 5 } 
-    })
-      .sort({ stock: 1, createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const total = await Product.countDocuments({ 
-      stock: { $gt: 0, $lte: 5 } 
-    });
-
-    const productsWithVirtuals = products.map(product => {
-      const productObj = product.toObject({ virtuals: true });
-      return {
-        ...productObj,
-        stockStatus: 'low_stock',
-        isOutOfStock: false
-      };
-    });
-
-    res.json({
-      products: productsWithVirtuals,
-      page,
-      pages: Math.ceil(total / limit),
-      total,
-      hasMore: skip + products.length < total
-    });
-  } catch (error) {
-    console.error('Get low stock products error:', error);
-    res.status(500).json({ 
-      message: 'Error fetching low stock products',
       error: error.message 
     });
   }
@@ -663,20 +806,14 @@ export const bulkUpdateStock = asyncHandler(async (req, res) => {
         product.stock = newStock;
         await product.save();
 
-        const productWithVirtuals = product.toObject({ virtuals: true });
-        const productWithStockStatus = {
-          ...productWithVirtuals,
-          stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                       productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-          isOutOfStock: productWithVirtuals.stock === 0
-        };
+        const productWithFixedUrls = transformProduct(product, req);
 
         results.push({
           productId,
           name: product.name,
-          newStock: productWithStockStatus.stock,
-          stockStatus: productWithStockStatus.stockStatus,
-          isOutOfStock: productWithStockStatus.isOutOfStock
+          newStock: productWithFixedUrls.stock,
+          stockStatus: productWithFixedUrls.stockStatus,
+          isOutOfStock: productWithFixedUrls.isOutOfStock
         });
 
       } catch (error) {
@@ -759,21 +896,15 @@ export const bulkPurchaseProducts = asyncHandler(async (req, res) => {
       product.stock -= quantity;
       await product.save();
 
-      const productWithVirtuals = product.toObject({ virtuals: true });
-      const productWithStockStatus = {
-        ...productWithVirtuals,
-        stockStatus: productWithVirtuals.stock === 0 ? 'out_of_stock' : 
-                     productWithVirtuals.stock <= 5 ? 'low_stock' : 'in_stock',
-        isOutOfStock: productWithVirtuals.stock === 0
-      };
+      const productWithFixedUrls = transformProduct(product, req);
 
       results.push({
         productId: product._id,
         name: product.name,
         purchasedQuantity: quantity,
-        remainingStock: productWithStockStatus.stock,
-        stockStatus: productWithStockStatus.stockStatus,
-        isOutOfStock: productWithStockStatus.isOutOfStock
+        remainingStock: productWithFixedUrls.stock,
+        stockStatus: productWithFixedUrls.stockStatus,
+        isOutOfStock: productWithFixedUrls.isOutOfStock
       });
     }
 
