@@ -117,7 +117,7 @@ const ProductDetail = () => {
     hasActiveDiscount = false
   } = priceInfo || {}
 
-  // Calculate totals
+  // Calculate subtotal
   const subtotal = currentPrice * quantity
   const totalDiscount = hasActiveDiscount 
     ? (originalPrice - currentPrice) * quantity 
@@ -247,7 +247,7 @@ const ProductDetail = () => {
             className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 mx-auto"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
             <span>Back to Products</span>
           </button>
@@ -267,7 +267,7 @@ const ProductDetail = () => {
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Back
+          Back to Products
         </button>
       </div>
 
@@ -404,7 +404,7 @@ const ProductDetail = () => {
                 <label className="block text-sm font-semibold text-gray-700 mb-3">
                   Quantity
                 </label>
-                <div className="flex items-center">
+                <div className="flex items-center max-w-xs">
                   <button
                     onClick={handleQuantityDecrement}
                     disabled={product.stock === 0 || quantity <= 1}
@@ -455,13 +455,13 @@ const ProductDetail = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 mb-12">
+              <div className="flex flex-col sm:flex-row gap-4 mb-12 max-w-md">
                 <button
                   onClick={handleAddToCart}
                   disabled={product.stock === 0}
                   className={`flex-1 py-4 px-6 rounded-xl font-semibold transition-all flex items-center justify-center gap-3 ${
                     product.stock > 0
-                      ? 'bg-gray-900 text-white hover:bg-gray-800 shadow-lg hover:shadow-xl'
+                      ? 'bg-gray-900 text-white hover:bg-gray-800 shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]'
                       : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                   }`}
                 >
@@ -476,7 +476,7 @@ const ProductDetail = () => {
                   disabled={product.stock === 0}
                   className={`flex-1 py-4 px-6 rounded-xl font-semibold transition-all flex items-center justify-center gap-3 ${
                     product.stock > 0
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]'
                       : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                   }`}
                 >
@@ -487,36 +487,9 @@ const ProductDetail = () => {
                 </button>
               </div>
 
-              {/* Order Summary - Mobile/Tablet Only */}
-              <div className="lg:hidden bg-gray-50 rounded-2xl p-6 mb-8">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Items ({quantity})</span>
-                    <span className="font-medium">${formatPrice(subtotal)}</span>
-                  </div>
-                  {hasActiveDiscount && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-green-600">Discount</span>
-                      <span className="font-medium text-green-600">-${formatPrice(totalDiscount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Shipping</span>
-                    <span className="font-medium text-green-600">Free</span>
-                  </div>
-                  <div className="border-t pt-3">
-                    <div className="flex justify-between text-lg font-bold">
-                      <span>Total</span>
-                      <span className="text-blue-600">${formatPrice(subtotal)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               {/* Features */}
-              <div className="grid grid-cols-2 gap-4 mb-8">
-                <div className="flex items-center gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 max-w-2xl">
+                <div className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-blue-200 hover:bg-blue-50/50 transition-colors">
                   <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
                     <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -527,7 +500,7 @@ const ProductDetail = () => {
                     <div className="text-sm text-gray-500">On orders over $50</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-green-200 hover:bg-green-50/50 transition-colors">
                   <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
                     <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -538,12 +511,34 @@ const ProductDetail = () => {
                     <div className="text-sm text-gray-500">100% secure</div>
                   </div>
                 </div>
+                <div className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-amber-200 hover:bg-amber-50/50 transition-colors">
+                  <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+                    <svg className="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-900">24/7 Support</div>
+                    <div className="text-sm text-gray-500">Always here to help</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-purple-200 hover:bg-purple-50/50 transition-colors">
+                  <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+                    <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-900">30-Day Return</div>
+                    <div className="text-sm text-gray-500">Easy returns policy</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Product Details Tabs */}
-          <div className="mt-12 lg:mt-16">
+          <div className="mt-12 lg:mt-16 border-t border-gray-200 pt-8">
             <div className="border-b border-gray-200">
               <nav className="flex space-x-8">
                 {['description', 'specifications', 'reviews'].map((tab) => (
@@ -566,31 +561,93 @@ const ProductDetail = () => {
               {activeTab === 'description' && (
                 <div className="prose max-w-none">
                   <h3 className="text-xl font-semibold text-gray-900 mb-4">Product Description</h3>
-                  <p className="text-gray-600">
+                  <p className="text-gray-600 mb-6">
                     {product.longDescription || product.description || 'This premium product is designed with the highest quality materials and craftsmanship. Each item undergoes rigorous quality control to ensure it meets our standards and your expectations.'}
                   </p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                    <div className="space-y-4">
+                      <h4 className="font-semibold text-gray-900">Key Features</h4>
+                      <ul className="space-y-2">
+                        <li className="flex items-start">
+                          <svg className="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">Premium quality materials</span>
+                        </li>
+                        <li className="flex items-start">
+                          <svg className="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">Long-lasting durability</span>
+                        </li>
+                        <li className="flex items-start">
+                          <svg className="w-5 h-5 text-green-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span className="text-gray-600">Easy to use and maintain</span>
+                        </li>
+                      </ul>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <h4 className="font-semibold text-gray-900">What's Included</h4>
+                      <ul className="space-y-2">
+                        <li className="flex items-start">
+                          <svg className="w-5 h-5 text-blue-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span className="text-gray-600">Product unit</span>
+                        </li>
+                        <li className="flex items-start">
+                          <svg className="w-5 h-5 text-blue-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span className="text-gray-600">User manual</span>
+                        </li>
+                        <li className="flex items-start">
+                          <svg className="w-5 h-5 text-blue-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span className="text-gray-600">Warranty card</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               )}
               
               {activeTab === 'specifications' && (
                 <div>
                   <h3 className="text-xl font-semibold text-gray-900 mb-4">Specifications</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex justify-between py-3 border-b">
-                      <span className="text-gray-600">Brand</span>
-                      <span className="font-medium">{product.brand || 'Premium Brand'}</span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <div className="flex justify-between py-3 border-b">
+                        <span className="text-gray-600">Brand</span>
+                        <span className="font-medium">{product.brand || 'Premium Brand'}</span>
+                      </div>
+                      <div className="flex justify-between py-3 border-b">
+                        <span className="text-gray-600">Model</span>
+                        <span className="font-medium">{product.model || 'Standard'}</span>
+                      </div>
+                      <div className="flex justify-between py-3 border-b">
+                        <span className="text-gray-600">Weight</span>
+                        <span className="font-medium">{product.weight || '1.5 kg'}</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-3 border-b">
-                      <span className="text-gray-600">Model</span>
-                      <span className="font-medium">{product.model || 'Standard'}</span>
-                    </div>
-                    <div className="flex justify-between py-3 border-b">
-                      <span className="text-gray-600">Weight</span>
-                      <span className="font-medium">{product.weight || '1.5 kg'}</span>
-                    </div>
-                    <div className="flex justify-between py-3 border-b">
-                      <span className="text-gray-600">Dimensions</span>
-                      <span className="font-medium">{product.dimensions || '10 x 5 x 3 cm'}</span>
+                    <div className="space-y-3">
+                      <div className="flex justify-between py-3 border-b">
+                        <span className="text-gray-600">Dimensions</span>
+                        <span className="font-medium">{product.dimensions || '10 x 5 x 3 cm'}</span>
+                      </div>
+                      <div className="flex justify-between py-3 border-b">
+                        <span className="text-gray-600">Material</span>
+                        <span className="font-medium">{product.material || 'Premium Materials'}</span>
+                      </div>
+                      <div className="flex justify-between py-3 border-b">
+                        <span className="text-gray-600">Color</span>
+                        <span className="font-medium">{product.color || 'As shown'}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -630,85 +687,13 @@ const ProductDetail = () => {
                     <div className="text-center py-8">
                       <div className="text-gray-400 mb-4">No reviews yet</div>
                       <p className="text-gray-600">Be the first to review this product!</p>
+                      <button className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        Write a Review
+                      </button>
                     </div>
                   )}
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* Order Summary Sidebar - Desktop Only */}
-          <div className="hidden lg:block fixed right-4 top-24 w-80">
-            <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
-              <div className="space-y-4">
-                {/* Product Summary */}
-                <div className="flex items-center gap-3 pb-4 border-b">
-                  <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden">
-                    <img
-                      src={product.images?.[0] || '/api/placeholder/80/80'}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900 text-sm">{product.name}</div>
-                    <div className="text-sm text-gray-500">Qty: {quantity}</div>
-                  </div>
-                  <div className="font-semibold text-gray-900">
-                    ${formatPrice(currentPrice)}
-                  </div>
-                </div>
-
-                {/* Price Breakdown */}
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Subtotal</span>
-                    <span className="font-medium">${formatPrice(subtotal)}</span>
-                  </div>
-                  
-                  {hasActiveDiscount && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-green-600">Discount</span>
-                      <span className="font-medium text-green-600">-${formatPrice(totalDiscount)}</span>
-                    </div>
-                  )}
-                  
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Shipping</span>
-                    <span className="font-medium text-green-600">Free</span>
-                  </div>
-
-                  {/* Total */}
-                  <div className="border-t pt-4">
-                    <div className="flex justify-between text-lg font-bold">
-                      <span>Total</span>
-                      <span className="text-blue-600">${formatPrice(subtotal)}</span>
-                    </div>
-                    {hasActiveDiscount && (
-                      <div className="text-sm text-gray-500 mt-1 flex justify-between">
-                        <span>You save:</span>
-                        <span className="text-green-600 font-medium">
-                          ${formatPrice(totalDiscount)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Quick Buy Button */}
-                <button
-                  onClick={handleBuyNow}
-                  disabled={product.stock === 0}
-                  className={`w-full mt-6 py-3 px-4 rounded-lg font-semibold transition-all ${
-                    product.stock > 0
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
-                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
-                >
-                  Buy Now
-                </button>
-              </div>
             </div>
           </div>
         </div>
