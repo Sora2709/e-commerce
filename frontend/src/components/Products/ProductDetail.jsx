@@ -360,7 +360,7 @@ const ProductDetail = () => {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="space-y-3">
+                <div className="space-y-3 mb-0">
                   <button
                     onClick={handleAddToCart}
                     disabled={product.stock === 0}
@@ -384,41 +384,6 @@ const ProductDetail = () => {
                   >
                     Buy Now
                   </button>
-                </div>
-              </div>
-
-              {/* Product Details */}
-              <div className="border-t border-gray-200 pt-6">
-                <div className="space-y-4">
-                  <div className="flex items-start">
-                    <svg className="w-5 h-5 text-gray-400 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    <div>
-                      <div className="text-sm font-medium text-gray-900">Free Shipping</div>
-                      <div className="text-sm text-gray-500">On orders over $50</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start">
-                    <svg className="w-5 h-5 text-gray-400 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                    <div>
-                      <div className="text-sm font-medium text-gray-900">Secure Payment</div>
-                      <div className="text-sm text-gray-500">100% secure payment</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start">
-                    <svg className="w-5 h-5 text-gray-400 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z" />
-                    </svg>
-                    <div>
-                      <div className="text-sm font-medium text-gray-900">30-Day Return</div>
-                      <div className="text-sm text-gray-500">Easy return policy</div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
