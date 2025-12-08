@@ -345,13 +345,8 @@ const ProductDetail = () => {
               <div className="bg-white rounded-2xl shadow-lg p-8">
                 {/* Product Header */}
                 <div className="mb-6 pb-6 border-b">
-                  <div className="flex items-start justify-between mb-4">
+                  <div className="mb-4">
                     <h1 className="text-3xl font-bold text-gray-900">{product.name}</h1>
-                    <button className="text-gray-400 hover:text-red-500 transition-colors">
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                    </button>
                   </div>
                   
                   {/* Rating */}
@@ -386,14 +381,9 @@ const ProductDetail = () => {
                     </span>
                     
                     {hasActiveDiscount && (
-                      <>
-                        <span className="text-2xl text-gray-400 line-through">
-                          ${formatPrice(originalPrice)}
-                        </span>
-                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-r from-red-50 to-pink-50 text-red-600 font-bold text-sm border border-red-200">
-                          Save ${formatPrice(originalPrice - currentPrice)}
-                        </span>
-                      </>
+                      <span className="text-2xl text-gray-400 line-through">
+                        ${formatPrice(originalPrice)}
+                      </span>
                     )}
                   </div>
                 </div>
