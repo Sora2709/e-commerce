@@ -303,16 +303,6 @@ const ProductDetail = () => {
                             e.target.src = '/api/placeholder/600/600'
                           }}
                         />
-                        {hasActiveDiscount && (
-                          <div className="absolute top-4 left-4 bg-gradient-to-r from-red-500 to-pink-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg">
-                            -{discountPercentage}% OFF
-                          </div>
-                        )}
-                        {product.featured && (
-                          <div className="absolute top-4 right-4 bg-gradient-to-r from-blue-500 to-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg">
-                            Featured
-                          </div>
-                        )}
                       </div>
                       
                       {product.images && product.images.length > 1 && (
@@ -353,9 +343,6 @@ const ProductDetail = () => {
                             <>
                               <span className="text-xl text-gray-400 line-through">
                                 ${formatPrice(originalPrice)}
-                              </span>
-                              <span className="px-3 py-1 rounded-full text-sm font-semibold bg-red-600 text-white">
-                                {discountPercentage}% OFF
                               </span>
                             </>
                           )}
