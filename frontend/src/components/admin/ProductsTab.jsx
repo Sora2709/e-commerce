@@ -14,56 +14,78 @@ const ProductsTab = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
+  const [filterSize, setFilterSize] = useState('all')
+  const [filterColor, setFilterColor] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
 
+  // Extract unique values for filters
   const categories = ['all', ...new Set(products.map(p => p.category).filter(Boolean))]
+  const sizes = ['all', ...new Set(products.flatMap(p => p.sizes || []).filter(Boolean))]
+  const colors = ['all', ...new Set(products.flatMap(p => p.colors || []).filter(Boolean))]
 
   const filteredProducts = products
     .filter(product => 
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchTerm.toLowerCase())
+      product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.brand?.toLowerCase().includes(searchTerm.toLowerCase())
     )
     .filter(product => filterCategory === 'all' || product.category === filterCategory)
+    .filter(product => filterSize === 'all' || (product.sizes && product.sizes.includes(filterSize)))
+    .filter(product => filterColor === 'all' || (product.colors && product.colors.includes(filterColor)))
     .sort((a, b) => {
       switch(sortBy) {
         case 'newest': return new Date(b.createdAt) - new Date(a.createdAt)
         case 'oldest': return new Date(a.createdAt) - new Date(b.createdAt)
         case 'price-high': return b.price - a.price
         case 'price-low': return a.price - b.price
-        case 'stock-low': return a.stock - b.stock
+        case 'stock-low': return a.totalStock - b.totalStock
+        case 'popular': return (b.salesCount || 0) - (a.salesCount || 0)
         default: return 0
       }
     })
 
   const getStockBadgeColor = (stock) => {
     if (stock === 0) return 'bg-gradient-to-r from-red-50 to-red-100 text-red-700 border-red-200'
-    if (stock <= 10) return 'bg-gradient-to-r from-amber-50 to-yellow-100 text-amber-700 border-amber-200'
+    if (stock <= 5) return 'bg-gradient-to-r from-amber-50 to-yellow-100 text-amber-700 border-amber-200'
     return 'bg-gradient-to-r from-emerald-50 to-green-100 text-emerald-700 border-emerald-200'
   }
 
   const getStockBadgeText = (stock) => {
     if (stock === 0) return 'Out of Stock'
-    if (stock <= 10) return `Low Stock (${stock})`
+    if (stock <= 5) return `Low Stock (${stock})`
     return `In Stock (${stock})`
   }
 
-  // Calculate stats
-  const totalProducts = products.length
-  const outOfStock = products.filter(p => p.stock === 0).length
-  const lowStock = products.filter(p => p.stock > 0 && p.stock <= 10).length
-  const totalValue = products.reduce((sum, p) => sum + (p.price * p.stock), 0)
-  const avgPrice = totalProducts > 0 ? products.reduce((sum, p) => sum + p.price, 0) / totalProducts : 0
+  const getSizeBadge = (size) => {
+    const sizeColors = {
+      'XS': 'bg-blue-100 text-blue-700 border-blue-200',
+      'S': 'bg-green-100 text-green-700 border-green-200',
+      'M': 'bg-yellow-100 text-yellow-700 border-yellow-200',
+      'L': 'bg-orange-100 text-orange-700 border-orange-200',
+      'XL': 'bg-red-100 text-red-700 border-red-200',
+      'XXL': 'bg-purple-100 text-purple-700 border-purple-200'
+    }
+    return sizeColors[size] || 'bg-gray-100 text-gray-700 border-gray-200'
+  }
 
-  // Stats Cards
+  // Calculate stats for clothing
+  const totalProducts = products.length
+  const outOfStock = products.filter(p => p.totalStock === 0).length
+  const lowStock = products.filter(p => p.totalStock > 0 && p.totalStock <= 5).length
+  const totalValue = products.reduce((sum, p) => sum + (p.price * p.totalStock), 0)
+  const avgPrice = totalProducts > 0 ? products.reduce((sum, p) => sum + p.price, 0) / totalProducts : 0
+  const totalSales = products.reduce((sum, p) => sum + (p.salesCount || 0), 0)
+
+  // Stats Cards for clothing store
   const statCards = [
     {
       title: 'Total Products',
       value: totalProducts,
-      change: `${((outOfStock + lowStock) / totalProducts * 100).toFixed(0)}% need attention`,
-      isPositive: (outOfStock + lowStock) === 0,
+      change: `${categories.length - 1} categories`,
+      isPositive: totalProducts > 0,
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0" />
         </svg>
       ),
       color: 'from-blue-500 to-blue-600',
@@ -73,7 +95,7 @@ const ProductsTab = ({
     {
       title: 'Low Stock',
       value: lowStock,
-      change: `${((lowStock / totalProducts) * 100).toFixed(0)}% of total`,
+      change: `${((lowStock / totalProducts) * 100).toFixed(0)}% of inventory`,
       isPositive: lowStock === 0,
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
@@ -85,18 +107,18 @@ const ProductsTab = ({
       onClick: () => setSortBy('stock-low')
     },
     {
-      title: 'Out of Stock',
-      value: outOfStock,
-      change: `${((outOfStock / totalProducts) * 100).toFixed(0)}% of total`,
-      isPositive: outOfStock === 0,
+      title: 'Total Sales',
+      value: totalSales,
+      change: `${products.length > 0 ? (totalSales / products.length).toFixed(1) : 0} avg per item`,
+      isPositive: totalSales > 0,
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
         </svg>
       ),
-      color: 'from-red-500 to-red-600',
-      trendColor: 'text-red-500',
-      onClick: () => setSortBy('stock-low')
+      color: 'from-purple-500 to-purple-600',
+      trendColor: 'text-purple-500',
+      onClick: () => setSortBy('popular')
     },
     {
       title: 'Inventory Value',
@@ -117,19 +139,19 @@ const ProductsTab = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl p-6 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
         <div className="flex flex-col md:flex-row md:items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Products Management</h1>
-            <p className="text-emerald-100 mt-1">Manage your product catalog efficiently</p>
+            <h1 className="text-2xl font-bold">Fashion Inventory</h1>
+            <p className="text-indigo-100 mt-1">Manage your clothing collection & inventory</p>
           </div>
           <div className="mt-4 md:mt-0 flex items-center space-x-2">
             <div className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm">
-              {totalProducts} Products
+              {sizes.length - 1} Sizes
             </div>
             <div className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm flex items-center">
-              <div className="w-2 h-2 bg-emerald-400 rounded-full mr-2 animate-pulse"></div>
-              Live Inventory
+              <div className="w-2 h-2 bg-cyan-400 rounded-full mr-2 animate-pulse"></div>
+              {colors.length - 1} Colors
             </div>
           </div>
         </div>
@@ -169,8 +191,8 @@ const ProductsTab = ({
       <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-            <h3 className="text-lg font-bold text-gray-900">Product Catalog</h3>
-            <p className="text-sm text-gray-600 mt-1">Browse and manage your products</p>
+            <h3 className="text-lg font-bold text-gray-900">Fashion Collection</h3>
+            <p className="text-sm text-gray-600 mt-1">Browse and manage your clothing items</p>
           </div>
           <div className="flex items-center space-x-3">
             <button
@@ -185,19 +207,19 @@ const ProductsTab = ({
             </button>
             <button
               onClick={onAddProduct}
-              className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-lg hover:from-emerald-700 hover:to-green-700 hover:shadow-md transition-all duration-200 flex items-center space-x-2 group"
+              className="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 hover:shadow-md transition-all duration-200 flex items-center space-x-2 group"
             >
               <svg className="w-4 h-4 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
-              <span className="font-medium">Add Product</span>
+              <span className="font-medium">Add Clothing</span>
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Search Products</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Search Items</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -206,42 +228,75 @@ const ProductsTab = ({
               </div>
               <input
                 type="text"
-                placeholder="Search by name or description..."
+                placeholder="Search by name, brand, or description..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400 transition-colors duration-200"
+                className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:border-gray-400 transition-colors duration-200"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Category</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400 transition-colors duration-200"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:border-gray-400 transition-colors duration-200"
             >
               <option value="all">All Categories</option>
               {categories.filter(c => c !== 'all').map(category => (
                 <option key={category} value={category}>
-                  {category.charAt(0).toUpperCase() + category.slice(1)}
+                  {category.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Size</label>
+            <select
+              value={filterSize}
+              onChange={(e) => setFilterSize(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:border-gray-400 transition-colors duration-200"
+            >
+              <option value="all">All Sizes</option>
+              {sizes.filter(s => s !== 'all').map(size => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Color</label>
+            <select
+              value={filterColor}
+              onChange={(e) => setFilterColor(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:border-gray-400 transition-colors duration-200"
+            >
+              <option value="all">All Colors</option>
+              {colors.filter(c => c !== 'all').map(color => (
+                <option key={color} value={color}>
+                  {color.charAt(0).toUpperCase() + color.slice(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2 lg:col-span-4">
             <label className="block text-sm font-medium text-gray-700 mb-2">Sort By</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-gray-400 transition-colors duration-200"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:border-gray-400 transition-colors duration-200"
             >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
+              <option value="newest">New Arrivals</option>
+              <option value="popular">Most Popular</option>
               <option value="price-high">Price: High to Low</option>
               <option value="price-low">Price: Low to High</option>
               <option value="stock-low">Stock: Low to High</option>
+              <option value="oldest">Oldest Items</option>
             </select>
           </div>
         </div>
@@ -252,12 +307,12 @@ const ProductsTab = ({
         {filteredProducts.length === 0 ? (
           <EmptyState
             icon={icons.emptyStates.products}
-            title={searchTerm || filterCategory !== 'all' ? "No matching products found" : "No products yet"}
+            title={searchTerm || filterCategory !== 'all' ? "No matching items found" : "No clothing items yet"}
             description={searchTerm 
               ? "Try adjusting your search criteria"
               : filterCategory !== 'all'
-                ? `No products in category "${filterCategory}"`
-                : "Get started by adding your first product to the catalog."
+                ? `No items in category "${filterCategory}"`
+                : "Start building your fashion collection by adding your first clothing item."
             }
             action={
               (searchTerm || filterCategory !== 'all') ? (
@@ -265,20 +320,22 @@ const ProductsTab = ({
                   onClick={() => {
                     setSearchTerm('')
                     setFilterCategory('all')
+                    setFilterSize('all')
+                    setFilterColor('all')
                   }}
-                  className="mt-4 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200"
+                  className="mt-4 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-800 transition-all duration-200"
                 >
-                  Clear Filters
+                  Clear All Filters
                 </button>
               ) : (
                 <button
                   onClick={onAddProduct}
-                  className="mt-4 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-lg hover:from-emerald-700 hover:to-green-700 hover:shadow-md transition-all duration-200 flex items-center space-x-2 group"
+                  className="mt-4 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 hover:shadow-md transition-all duration-200 flex items-center space-x-2 group"
                 >
                   <svg className="w-4 h-4 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                   </svg>
-                  <span>Add Your First Product</span>
+                  <span>Add Your First Clothing Item</span>
                 </button>
               )
             }
@@ -291,6 +348,7 @@ const ProductsTab = ({
                   <tr>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Size & Color</th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
                     <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
@@ -304,28 +362,59 @@ const ProductsTab = ({
                         <div className="flex items-center">
                           <div className="relative">
                             <img
-                              className="h-12 w-12 rounded-xl object-cover border border-gray-200 group-hover:scale-105 transition-transform duration-200"
-                              src={product.images?.[0] || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&h=100&fit=crop'}
+                              className="h-16 w-16 rounded-xl object-cover border border-gray-200 group-hover:scale-105 transition-transform duration-200"
+                              src={product.images?.[0] || 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=150&h=150&fit=crop'}
                               alt={product.name}
                             />
-                            {product.stock === 0 && (
+                            {product.totalStock === 0 && (
                               <div className="absolute inset-0 bg-red-500/20 rounded-xl border border-red-300"></div>
+                            )}
+                            {product.salesCount > 50 && (
+                              <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                                HOT
+                              </div>
                             )}
                           </div>
                           <div className="ml-4">
-                            <div className="font-medium text-gray-900 group-hover:text-blue-600 transition-colors duration-200">
+                            <div className="font-medium text-gray-900 group-hover:text-indigo-600 transition-colors duration-200">
                               {product.name}
                             </div>
                             <div className="text-sm text-gray-500 truncate max-w-xs mt-0.5">
+                              {product.brand && <span className="font-semibold">{product.brand} • </span>}
                               {product.description}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-1">
+                              Sales: {product.salesCount || 0}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700 border border-blue-200 group-hover:border-blue-300 transition-colors duration-200">
+                        <span className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-full bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-200 group-hover:border-indigo-300 transition-colors duration-200">
                           {product.category || 'Uncategorized'}
                         </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap gap-1">
+                            {product.sizes?.slice(0, 3).map(size => (
+                              <span 
+                                key={size} 
+                                className={`px-2 py-1 text-xs font-medium rounded-md border ${getSizeBadge(size)}`}
+                              >
+                                {size}
+                              </span>
+                            ))}
+                            {product.sizes?.length > 3 && (
+                              <span className="px-2 py-1 text-xs font-medium text-gray-500">
+                                +{product.sizes.length - 3}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-gray-600">
+                            Colors: {product.colors?.join(', ') || 'N/A'}
+                          </div>
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="space-y-1">
@@ -335,33 +424,36 @@ const ProductsTab = ({
                           {product.originalPrice && product.originalPrice > product.price && (
                             <div className="text-xs text-gray-500 line-through">
                               {formatCurrency(product.originalPrice)}
+                              <span className="ml-1 text-red-500 font-medium">
+                                -{Math.round((1 - product.price/product.originalPrice) * 100)}%
+                              </span>
                             </div>
                           )}
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="font-medium text-gray-900">{product.stock}</div>
+                        <div className="font-medium text-gray-900">{product.totalStock}</div>
                         <div className="h-1.5 bg-gray-100 rounded-full mt-1 overflow-hidden w-20">
                           <div 
                             className={`h-full ${
-                              product.stock === 0 ? 'bg-red-500' :
-                              product.stock <= 10 ? 'bg-amber-500' :
+                              product.totalStock === 0 ? 'bg-red-500' :
+                              product.totalStock <= 5 ? 'bg-amber-500' :
                               'bg-emerald-500'
                             } rounded-full transition-all duration-500`}
-                            style={{ width: `${Math.min(100, (product.stock / 100) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (product.totalStock / 50) * 100)}%` }}
                           ></div>
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-full border ${getStockBadgeColor(product.stock)} group-hover:shadow-sm transition-all duration-200`}>
-                          {getStockBadgeText(product.stock)}
+                        <span className={`inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-full border ${getStockBadgeColor(product.totalStock)} group-hover:shadow-sm transition-all duration-200`}>
+                          {getStockBadgeText(product.totalStock)}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => onEditProduct(product)}
-                            className="p-2 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-all duration-200 group/action"
+                            className="p-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-all duration-200 group/action"
                             title="Edit Product"
                           >
                             <svg className="w-4 h-4 group-hover/action:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -390,10 +482,15 @@ const ProductsTab = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="text-sm text-gray-600">
                   Showing <span className="font-semibold text-gray-900">{filteredProducts.length}</span> of{' '}
-                  <span className="font-semibold text-gray-900">{products.length}</span> products
-                  {(searchTerm || filterCategory !== 'all') && (
-                    <span className="ml-2 text-blue-600 text-xs bg-blue-50 px-2 py-1 rounded-full">
-                      {searchTerm ? `Search: "${searchTerm}"` : `Filter: ${filterCategory}`}
+                  <span className="font-semibold text-gray-900">{products.length}</span> items
+                  {(searchTerm || filterCategory !== 'all' || filterSize !== 'all' || filterColor !== 'all') && (
+                    <span className="ml-2 text-indigo-600 text-xs bg-indigo-50 px-2 py-1 rounded-full">
+                      {[
+                        searchTerm && `Search: "${searchTerm}"`,
+                        filterCategory !== 'all' && `Category: ${filterCategory}`,
+                        filterSize !== 'all' && `Size: ${filterSize}`,
+                        filterColor !== 'all' && `Color: ${filterColor}`
+                      ].filter(Boolean).join(' • ')}
                     </span>
                   )}
                 </div>
@@ -418,37 +515,34 @@ const ProductsTab = ({
         )}
       </div>
 
-      {/* Stock Insights */}
+      {/* Fashion Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-gradient-to-r from-gray-50 to-white rounded-2xl p-6 border border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Stock Overview</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Size & Stock Distribution</h3>
           <div className="space-y-4">
-            {['in-stock', 'low-stock', 'out-of-stock'].map((status) => {
-              const count = products.filter(p => 
-                status === 'in-stock' ? p.stock > 10 :
-                status === 'low-stock' ? p.stock > 0 && p.stock <= 10 :
-                p.stock === 0
-              ).length
-              const percentage = totalProducts > 0 ? (count / totalProducts) * 100 : 0
-              const color = status === 'in-stock' ? 'from-emerald-500 to-green-500' :
-                          status === 'low-stock' ? 'from-amber-500 to-yellow-500' :
-                          'from-red-500 to-pink-500'
+            {sizes.filter(s => s !== 'all').map(size => {
+              const count = products.filter(p => p.sizes?.includes(size)).length
+              const totalStock = products
+                .filter(p => p.sizes?.includes(size))
+                .reduce((sum, p) => sum + (p.stockBySize?.[size] || 0), 0)
               
               return (
-                <div key={status} className="space-y-2">
+                <div key={size} className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${color}`}></div>
-                      <span className="text-sm text-gray-600 capitalize">{status.replace('-', ' ')}</span>
+                      <span className={`px-2 py-1 text-xs font-medium rounded-md ${getSizeBadge(size)}`}>
+                        {size}
+                      </span>
+                      <span className="text-sm text-gray-600">({count} products)</span>
                     </div>
                     <div className="text-sm font-medium text-gray-900">
-                      {count} ({percentage.toFixed(0)}%)
+                      {totalStock} in stock
                     </div>
                   </div>
                   <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                     <div 
-                      className={`h-full bg-gradient-to-r ${color} rounded-full transition-all duration-500`}
-                      style={{ width: `${percentage}%` }}
+                      className={`h-full ${getSizeBadge(size).split(' ')[0]} rounded-full transition-all duration-500`}
+                      style={{ width: `${Math.min(100, (count / products.length) * 100)}%` }}
                     ></div>
                   </div>
                 </div>
@@ -457,24 +551,24 @@ const ProductsTab = ({
           </div>
         </div>
 
-        <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-2xl p-6 border border-emerald-200">
+        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6 border border-indigo-200">
           <div className="flex flex-col h-full">
             <div className="flex-1">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-              <p className="text-sm text-gray-600 mb-6">Manage your inventory with these quick actions</p>
+              <p className="text-sm text-gray-600 mb-6">Manage your fashion inventory efficiently</p>
               
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={onAddProduct}
-                  className="p-4 bg-white rounded-xl border border-emerald-200 hover:border-emerald-300 hover:shadow-sm transition-all duration-200 group"
+                  className="p-4 bg-white rounded-xl border border-indigo-200 hover:border-indigo-300 hover:shadow-sm transition-all duration-200 group"
                 >
                   <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-emerald-100 rounded-lg">
-                      <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                    <div className="p-2 bg-indigo-100 rounded-lg">
+                      <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                       </svg>
                     </div>
-                    <span className="text-sm font-medium text-gray-700">Add Product</span>
+                    <span className="text-sm font-medium text-gray-700">Add New Item</span>
                   </div>
                 </button>
                 <button
@@ -487,15 +581,41 @@ const ProductsTab = ({
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                       </svg>
                     </div>
-                    <span className="text-sm font-medium text-gray-700">View Low Stock</span>
+                    <span className="text-sm font-medium text-gray-700">Check Low Stock</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => setSortBy('popular')}
+                  className="p-4 bg-white rounded-xl border border-red-200 hover:border-red-300 hover:shadow-sm transition-all duration-200 group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2 bg-red-100 rounded-lg">
+                      <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
+                      </svg>
+                    </div>
+                    <span className="text-sm font-medium text-gray-700">View Bestsellers</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => setFilterCategory('new-arrivals')}
+                  className="p-4 bg-white rounded-xl border border-emerald-200 hover:border-emerald-300 hover:shadow-sm transition-all duration-200 group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2 bg-emerald-100 rounded-lg">
+                      <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <span className="text-sm font-medium text-gray-700">New Arrivals</span>
                   </div>
                 </button>
               </div>
             </div>
             
-            <div className="mt-6 pt-6 border-t border-emerald-200">
+            <div className="mt-6 pt-6 border-t border-indigo-200">
               <div className="text-sm text-gray-600">
-                <span className="font-medium">Need help?</span> Check our inventory management guide
+                <span className="font-medium">Inventory Tip:</span> Keep popular sizes well-stocked
               </div>
             </div>
           </div>
