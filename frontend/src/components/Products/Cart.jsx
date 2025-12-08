@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
@@ -8,6 +8,95 @@ const Cart = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
+  const [cartItemsWithDiscount, setCartItemsWithDiscount] = useState([])
+
+  // Calculate discount information for each cart item
+  useEffect(() => {
+    const itemsWithDiscount = cart.items.map(item => {
+      // Check if item already has discountedPrice (from product detail page)
+      let discountedPrice = item.discountedPrice;
+      let discountPercentage = 0;
+      let hasDiscount = false;
+
+      // Calculate from product data if available
+      if (item.price && (item.discount?.active || item.isDiscountActive)) {
+        const now = new Date();
+        let isDiscountActive = false;
+        
+        // Check if discount is active
+        if (item.discount) {
+          const startDate = item.discount.startDate ? new Date(item.discount.startDate) : null;
+          const endDate = item.discount.endDate ? new Date(item.discount.endDate) : null;
+
+          if (startDate && endDate) {
+            isDiscountActive = now >= startDate && now <= endDate;
+          } else {
+            isDiscountActive = true;
+          }
+        } else if (item.isDiscountActive) {
+          isDiscountActive = item.isDiscountActive;
+        }
+
+        // Calculate discount
+        if (isDiscountActive) {
+          if (item.discountPercentage) {
+            // Use predefined discount percentage
+            discountPercentage = item.discountPercentage;
+            discountedPrice = item.price * (1 - discountPercentage / 100);
+            hasDiscount = true;
+          } else if (item.discount) {
+            // Calculate from discount object
+            if (item.discount.type === 'percentage') {
+              discountPercentage = item.discount.value;
+              discountedPrice = item.price * (1 - item.discount.value / 100);
+            } else {
+              discountedPrice = Math.max(0, item.price - item.discount.value);
+              discountPercentage = Math.round((item.discount.value / item.price) * 100);
+            }
+            hasDiscount = true;
+          } else if (item.currentPrice) {
+            // Use currentPrice if available
+            discountedPrice = item.currentPrice;
+            discountPercentage = Math.round(((item.price - item.currentPrice) / item.price) * 100);
+            hasDiscount = true;
+          }
+        }
+      }
+
+      return {
+        ...item,
+        discountedPrice: discountedPrice || item.price,
+        discountPercentage,
+        hasDiscount,
+        originalPrice: item.price
+      };
+    });
+
+    setCartItemsWithDiscount(itemsWithDiscount);
+  }, [cart.items]);
+
+  // Calculate item total with discount
+  const calculateItemTotal = (item) => {
+    const unitPrice = item.discountedPrice || item.price;
+    return unitPrice * item.quantity;
+  };
+
+  // Calculate original item total (without discount)
+  const calculateOriginalItemTotal = (item) => {
+    return item.originalPrice * item.quantity;
+  };
+
+  // Calculate total discount for cart
+  const calculateTotalDiscount = () => {
+    return cartItemsWithDiscount.reduce((total, item) => {
+      if (item.hasDiscount) {
+        const originalTotal = item.originalPrice * item.quantity;
+        const discountedTotal = (item.discountedPrice || item.price) * item.quantity;
+        return total + (originalTotal - discountedTotal);
+      }
+      return total;
+    }, 0);
+  };
 
   const handleCheckout = () => {
     if (!user) {
@@ -30,6 +119,13 @@ const Cart = () => {
       updateQuantity(itemId, newQuantity)
     }
   }
+
+  const formatPrice = (price) => {
+    return price.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  };
 
   if (cart.items.length === 0) {
     return (
@@ -65,6 +161,10 @@ const Cart = () => {
     )
   }
 
+  const totalDiscount = calculateTotalDiscount();
+  const subtotal = cartItemsWithDiscount.reduce((sum, item) => calculateItemTotal(item), 0);
+  const originalSubtotal = cartItemsWithDiscount.reduce((sum, item) => calculateOriginalItemTotal(item), 0);
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
       <div className="container mx-auto px-4 py-8 lg:py-12 max-w-7xl">
@@ -74,6 +174,14 @@ const Cart = () => {
           <p className="text-gray-600">
             You have <span className="font-semibold text-blue-600">{cart.items.length}</span> item{cart.items.length !== 1 ? 's' : ''} in your cart
           </p>
+          {totalDiscount > 0 && (
+            <div className="mt-2 inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">
+              <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              You're saving ${formatPrice(totalDiscount)} with discounts!
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -97,7 +205,7 @@ const Cart = () => {
 
               {/* Cart Items List */}
               <div className="divide-y divide-gray-100">
-                {cart.items.map((item) => (
+                {cartItemsWithDiscount.map((item) => (
                   <div key={item._id} className="p-6 hover:bg-gray-50/50 transition-colors">
                     <div className="flex flex-col sm:flex-row gap-6">
                       {/* Product Image */}
@@ -112,9 +220,9 @@ const Cart = () => {
                             }}
                           />
                         </div>
-                        {item.discount?.active && (
+                        {item.hasDiscount && (
                           <div className="absolute -top-2 -left-2 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold px-2 py-1 rounded-full">
-                            -{Math.round((1 - (item.discountedPrice || item.price) / item.price) * 100)}%
+                            -{item.discountPercentage}%
                           </div>
                         )}
                       </div>
@@ -135,11 +243,11 @@ const Cart = () => {
                             <div className="flex items-center space-x-4 mb-3">
                               <div className="flex items-center">
                                 <span className="text-lg font-bold text-gray-900">
-                                  ${item.discountedPrice ? (item.discountedPrice * item.quantity).toFixed(2) : (item.price * item.quantity).toFixed(2)}
+                                  ${formatPrice(calculateItemTotal(item))}
                                 </span>
-                                {item.discountedPrice && (
+                                {item.hasDiscount && (
                                   <span className="ml-2 text-sm text-gray-500 line-through">
-                                    ${(item.price * item.quantity).toFixed(2)}
+                                    ${formatPrice(calculateOriginalItemTotal(item))}
                                   </span>
                                 )}
                               </div>
@@ -157,6 +265,27 @@ const Cart = () => {
                                     : item.countInStock > 0
                                     ? `${item.countInStock} left`
                                     : 'Out of Stock'}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center space-x-2 text-sm mb-2">
+                              <span className="text-gray-600">Unit price:</span>
+                              {item.hasDiscount ? (
+                                <>
+                                  <span className="text-green-600 font-medium">
+                                    ${formatPrice(item.discountedPrice)}
+                                  </span>
+                                  <span className="text-gray-500 line-through">
+                                    ${formatPrice(item.originalPrice)}
+                                  </span>
+                                  <span className="text-red-600 font-medium">
+                                    Save ${formatPrice(item.originalPrice - item.discountedPrice)}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="font-medium">
+                                  ${formatPrice(item.price)}
                                 </span>
                               )}
                             </div>
@@ -250,8 +379,29 @@ const Cart = () => {
                   {/* Price Breakdown */}
                   <div className="space-y-4 mb-6">
                     <div className="flex justify-between">
+                      <span className="text-gray-600">Original Subtotal</span>
+                      <span className="font-medium">${formatPrice(originalSubtotal)}</span>
+                    </div>
+                    
+                    {totalDiscount > 0 && (
+                      <>
+                        <div className="flex justify-between">
+                          <span className="text-green-600">Total Discount</span>
+                          <span className="font-medium text-green-600">-${formatPrice(totalDiscount)}</span>
+                        </div>
+                        
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600">Items with discount:</span>
+                          <span className="font-medium">
+                            {cartItemsWithDiscount.filter(item => item.hasDiscount).length} of {cartItemsWithDiscount.length}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                    
+                    <div className="flex justify-between pt-2 border-t">
                       <span className="text-gray-600">Subtotal ({cart.items.length} items)</span>
-                      <span className="font-medium">${getCartTotal().toFixed(2)}</span>
+                      <span className="font-medium">${formatPrice(subtotal)}</span>
                     </div>
                     
                     <div className="flex justify-between">
@@ -267,8 +417,13 @@ const Cart = () => {
                     <div className="border-t pt-4">
                       <div className="flex justify-between text-lg font-bold">
                         <span>Total</span>
-                        <span className="text-blue-600">${getCartTotal().toFixed(2)}</span>
+                        <span className="text-blue-600">${formatPrice(subtotal)}</span>
                       </div>
+                      {totalDiscount > 0 && (
+                        <p className="text-sm text-green-600 mt-1">
+                          You saved ${formatPrice(totalDiscount)} with discounts!
+                        </p>
+                      )}
                       <p className="text-sm text-gray-500 mt-1">Including all applicable taxes</p>
                     </div>
                   </div>
