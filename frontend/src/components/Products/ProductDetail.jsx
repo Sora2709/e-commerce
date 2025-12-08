@@ -360,7 +360,7 @@ const ProductDetail = () => {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="space-y-3 mb-0">
+                <div className="space-y-3">
                   <button
                     onClick={handleAddToCart}
                     disabled={product.stock === 0}
