@@ -213,10 +213,14 @@ const ProductDetail = () => {
                 </div>
               )}
             </div>
-
             {/* Right Column - Product Info */}
             <div>
-              {/* Category - Small text at top */}
+
+              {/* Product Name - Main Title */}
+              <h1 className="text-4xl font-bold text-gray-900 mb-3">
+                {product.name}
+              </h1>
+                            {/* Category - Small text at top */}
               {product.category && (
                 <div className="mb-2">
                   <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -224,16 +228,6 @@ const ProductDetail = () => {
                   </span>
                 </div>
               )}
-
-              {/* Product Name - Main Title */}
-              <h1 className="text-4xl font-bold text-gray-900 mb-3">
-                {product.name}
-              </h1>
-
-              {/* Product Subtitle */}
-              <h2 className="text-2xl text-gray-600 mb-6">
-                Pocket Drawstring Hoodie
-              </h2>
 
               {/* Price Section */}
               <div className="mb-6">
@@ -267,27 +261,7 @@ const ProductDetail = () => {
                   {product.description || "It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout."}
                 </p>
               </div>
-
-              {/* ========== OTV Section (from image) ========== */}
-              <div className="mb-8">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center">
-                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                      <span className="text-sm font-bold text-gray-900">O</span>
-                    </div>
-                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center -ml-2">
-                      <span className="text-sm font-bold text-gray-900">T</span>
-                    </div>
-                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center -ml-2">
-                      <span className="text-sm font-bold text-gray-900">V</span>
-                    </div>
-                  </div>
-                  <div className="text-sm text-gray-600">
-                    2↙
-                  </div>
-                </div>
-              </div>
-
+              
               {/* ========== Simple Quantity Selector ========== */}
               <div className="mb-8">
                 <div className="mb-4">
@@ -300,7 +274,7 @@ const ProductDetail = () => {
                     <button
                       onClick={handleQuantityDecrement}
                       disabled={product.stock === 0 || quantity <= 1}
-                      className={`w-10 h-10 border border-gray-300 rounded-l flex items-center justify-center transition-colors ${
+                      className={`w-10 h-10 border-gray-300 rounded-l flex items-center justify-center transition-colors ${
                         product.stock === 0 || quantity <= 1
                           ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                           : 'bg-white text-gray-700 hover:bg-gray-50'
