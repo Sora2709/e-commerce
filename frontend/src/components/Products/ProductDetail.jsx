@@ -303,16 +303,6 @@ const ProductDetail = () => {
                             e.target.src = '/api/placeholder/600/600'
                           }}
                         />
-                        {hasActiveDiscount && (
-                          <div className="absolute top-4 left-4 bg-gradient-to-r from-red-500 to-pink-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg">
-                            -{discountPercentage}% OFF
-                          </div>
-                        )}
-                        {product.featured && (
-                          <div className="absolute top-4 right-4 bg-gradient-to-r from-blue-500 to-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg">
-                            Featured
-                          </div>
-                        )}
                       </div>
                       
                       {product.images && product.images.length > 1 && (
@@ -349,31 +339,7 @@ const ProductDetail = () => {
                           <span className="text-3xl font-bold text-gray-900">
                             ${formatPrice(currentPrice)}
                           </span>
-                          {hasActiveDiscount && (
-                            <>
-                              <span className="text-xl text-gray-400 line-through">
-                                ${formatPrice(originalPrice)}
-                              </span>
-                              <span className="px-3 py-1 rounded-full text-sm font-semibold bg-red-600 text-white">
-                                {discountPercentage}% OFF
-                              </span>
-                            </>
-                          )}
                         </div>
-                        
-                        {hasActiveDiscount && (
-                          <div className="flex items-center space-x-2 text-sm">
-                            <span className="text-green-600 font-medium">
-                              You save ${formatPrice(originalPrice - currentPrice)}
-                            </span>
-                            <span className="text-gray-500 flex items-center">
-                              <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                              </svg>
-                              <span>Limited time offer</span>
-                            </span>
-                          </div>
-                        )}
                       </div>
 
                       {/* Stock Status */}
